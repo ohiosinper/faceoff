@@ -29,6 +29,6 @@ A 1v1 shooting game for phone and computer. Make a room, send the link to a frie
 - `game.js`: rules, arena, physics, bot, match flow. Gun stats are in the `GUNS` list at the top.
 - `art.js`: characters, guns and scenery.
 - `sound.js`: sound effects.
-- `net.js`: online rooms. The two browsers connect directly, using [PeerJS](https://peerjs.com) (`peerjs.min.js`, MIT licence).
+- `net.js`: online rooms. Players meet through public MQTT relays (EMQX, HiveMQ, Eclipse) and switch to a direct connection when the network allows it, using [PeerJS](https://peerjs.com) (`peerjs.min.js`, MIT licence). Player names and moves pass through those relays, so don't use a private name.
 
 There is no build step. Each player's browser reports its own hits, so this is a game for friends, not a cheat-proof one.

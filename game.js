@@ -287,9 +287,18 @@ function publish(full) {
   else { p.s = null; p.sh = null; p.ht = null; p.dd = G.me ? G.me.dd : 0; }
   Net.room.presence(p).catch(() => {});
 }
+// If the room maker's tab was lost and both players arrived by link, one of them takes over as host.
+function sortRoles() {
+  if (G.scr !== 'prep' || G.ph !== 'lobby') { Net.same = 0; return; }
+  const me = Net.peers.find(p => p.sameTab), ps = Net.peers.filter(p => !p.sameTab && p.presence && p.presence.v === 1 && p.presence.rm === G.code);
+  if (!me || !ps.length || ps.some(p => p.presence.role !== G.role)) { Net.same = 0; return; }
+  if (!Net.same) { Net.same = now(); return; } if (now() - Net.same < 2500) return;
+  const r = ps.every(p => me.peer < p.peer) ? 'h' : 'g'; Net.same = 0; if (r === G.role) return;
+  G.role = r; G.rd = 0; Net.opp = null; try { r === 'h' ? sessionStorage.setItem('bs-host', G.code) : sessionStorage.removeItem('bs-host'); } catch (e) {} publish();
+}
 function readPeers() {
   if (G.mode !== 'net' || !G.code) return;
-  const me = Net.peers.find(p => p.sameTab), all = Net.peers.filter(p => !p.sameTab && p.presence && p.presence.v === 1 && p.presence.rm === G.code && p.presence.role === (G.role === 'h' ? 'g' : 'h'));
+  sortRoles(); const me = Net.peers.find(p => p.sameTab), all = Net.peers.filter(p => !p.sameTab && p.presence && p.presence.v === 1 && p.presence.rm === G.code && p.presence.role === (G.role === 'h' ? 'g' : 'h'));
   const old = Net.opp; let o = all.find(p => old && p.peer === old.peer) || all[0] || null; Net.full = false;
   if (o && G.role === 'g' && o.presence.g && me && o.presence.g !== me.peer) { Net.full = true; o = null; }
   if (o) { Net.opp = o; Net.gone = 0; if (!old || old.peer !== o.peer) { publish(); if (G.scr === 'prep') Snd.play('beep', .6); } hear(o.presence); }
@@ -300,7 +309,7 @@ function hear(p) {
   if (G.role === 'g') {
     const m = num(p.m, 0, 0, 1e6), t = num(p.t, 0, -5, MATCH + COUNT);
     if (p.ph === 'play' && m > G.m && G.rd === m) startMatch(m, t);
-    else if (p.ph === 'play' && m === G.m && G.ph === 'play') { const e = now() + t * 1000; if (Math.abs(e - G.end) > 350) G.end = e; }
+    else if (p.ph === 'play' && m === G.m && G.ph === 'play') { const e = now() + t * 1000; if (Math.abs(e - G.end) > 600) G.end = e; }
     else if (p.ph === 'over' && m === G.m && G.ph === 'play' && Array.isArray(p.res)) { const [w, h, gg, why] = p.res; finish(w === 'd' ? 'draw' : w === 'g' ? 'me' : 'opp', num(gg, 0, 0, 100), num(h, 0, 0, 100), why === 'ko' ? 'ko' : 'time'); }
     else if (p.ph === 'lobby' && m > G.m) { G.m = m; G.rd = 0; }
   } else if (G.ph !== 'play') tryStart();
@@ -486,21 +495,21 @@ function status() {
   else if (!Net.tried) m = 'Connecting…';
   else if (!Net.room) { m = 'Can’t connect. Check your internet and reload the page.'; b.disabled = true; }
   else if (Net.full) { m = 'This room already has two players.'; b.disabled = true; }
-  else if (!Net.opp || Net.gone) m = G.role === 'h' ? 'Waiting for your friend to join…' : 'Looking for your friend’s room…';
+  else if (!Net.opp || Net.gone) m = !Net.room.online() ? 'Connecting…' : G.role === 'h' ? 'Waiting for your friend to join…' : 'Looking for your friend. Ask them to open the game screen.';
   else { const o = Net.opp.presence, n = G.m + 1, who = cleanName(o.nm) || charById(o.ch).name; m = o.rd === n ? (G.rd ? 'Starting…' : who + ' is ready. Your turn.') : G.rd ? 'Waiting for your friend to be ready…' : (cleanName(o.nm) || 'Your friend') + ' is here. Pick, then press Ready.'; }
   $('status').textContent = m;
 }
 function openRoom(code, role) {
   G.mode = 'net'; G.code = code; G.role = role; G.m = 0; G.rd = 0; G.ph = 'lobby'; G.res = null; G.me = G.opp = null; Net.opp = null; Net.gone = 0;
   try { role === 'h' ? sessionStorage.setItem('bs-host', code) : sessionStorage.removeItem('bs-host'); } catch (e) {}
-  if (location.hash !== '#room-' + code) location.hash = 'room-' + code;
-  $('prepTitle').textContent = role === 'h' ? 'Invite your friend' : 'You joined the room'; $('roomBox').hidden = role !== 'h'; $('roomCode').textContent = code.toUpperCase(); $('link').value = PAGE_URL + '#room-' + code;
+  try { history.replaceState(null, '', location.pathname + (location.hostname === 'localhost' ? location.search : '') + '#room-' + code); } catch (e) { location.hash = 'room-' + code; }
+  $('prepTitle').textContent = role === 'h' ? 'Invite your friend' : 'You joined the room'; $('roomBox').hidden = role !== 'h'; $('roomCode').textContent = code.toUpperCase(); $('link').value = PAGE_URL + '?room=' + code;
   show('prep'); publish(); readPeers();
 }
 function leave() {
   if (G.mode === 'net' && Net.room) Net.room.presence({ v: null, rm: null, role: null, g: null, s: null, sh: null, ht: null, ph: null, rd: null, res: null }).catch(() => {});
   G.mode = 'bot'; G.code = ''; G.role = 'h'; G.ph = 'lobby'; G.rd = 0; G.m = 0; Net.opp = null; Net.gone = 0; try { sessionStorage.removeItem('bs-host'); } catch (e) {}
-  if (location.hash) location.hash = 'home'; show('home');
+  try { history.replaceState(null, '', location.pathname); } catch (e) { location.hash = 'home'; } show('home');
 }
 function thumb(c, w, h, f) { c.width = w * 2; c.height = h * 2; const x = c.getContext('2d'); x.scale(2, 2); f(x); }
 function picks() {
@@ -517,7 +526,7 @@ $('myName').value = G.name;
 $('myName').oninput = e => { G.name = cleanName(e.target.value); keep(); publish(); };
 $('myName').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
 $('create').onclick = () => { const A = 'abcdefghjkmnpqrstuvwxyz23456789'; let c = ''; for (let i = 0; i < 5; i++) c += A[Math.floor(Math.random() * A.length)]; openRoom(c, 'h'); };
-$('joinForm').onsubmit = e => { e.preventDefault(); const c = $('code').value.trim().toLowerCase().replace(/^.*room-/, ''); if (/^[a-z0-9]{4,8}$/.test(c)) { note(''); openRoom(c, 'g'); } else note('Type the 5-character room code your friend sees.'); };
+$('joinForm').onsubmit = e => { e.preventDefault(); const c = $('code').value.trim().toLowerCase().replace(/^.*room[-=]/, ''); if (/^[a-z0-9]{4,8}$/.test(c)) { note(''); openRoom(c, 'g'); } else note('Type the 5-character room code your friend sees.'); };
 $('solo').onclick = () => { G.mode = 'bot'; G.role = 'h'; G.ph = 'lobby'; $('prepTitle').textContent = 'Practice match'; $('roomBox').hidden = true; show('prep'); };
 $('ready').onclick = () => { Snd.play('ready'); if (G.mode === 'bot') return startMatch(G.m + 1, MATCH + COUNT); G.rd = G.rd ? 0 : G.m + 1; publish(); tryStart(); status(); };
 $('leave').onclick = $('quit').onclick = leave;
@@ -529,9 +538,9 @@ $('full').hidden = !document.fullscreenEnabled;
 $('full').onclick = () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); };
 $('mute').textContent = Snd.muted ? 'Sound off' : 'Sound on'; $('mute').onclick = () => { $('mute').textContent = Snd.toggle() ? 'Sound off' : 'Sound on'; };
 $('howto').innerHTML = (inpt.touch ? ['Left stick: push a little to walk, all the way to run. Up jumps, down squats.', 'Right stick: aim. Push it to the edge to fire.', 'Hide runs you behind the nearest crate. Firing pops you up, then you duck again.'] : ['A and D move, hold Shift to run, W or Space jumps, S squats.', 'Mouse aims, left click fires, hold right click (or press Q) to scope in. R reloads.', 'E runs you behind the nearest crate. Firing pops you up, then you duck again.']).concat(['Squat, then jump, to drop through a wooden platform.', 'Head hurts most, then chest, belly, legs and feet.', 'Most HP after 120 seconds wins, unless someone is knocked out first.']).map(x => `<li>${x}</li>`).join('');
-function route() { const m = /^#room-([a-z0-9]{4,8})$/i.exec(location.hash); if (!m) return; const c = m[1].toLowerCase(); if (G.mode === 'net' && G.code === c) return; let h = ''; try { h = sessionStorage.getItem('bs-host'); } catch (e) {} openRoom(c, h === c ? 'h' : 'g'); }
+function route() { const m = /^#room-([a-z0-9]{4,8})$/i.exec(location.hash) || /[?&]room=([a-z0-9]{4,8})(?:&|$)/i.exec(location.search); if (!m) return; const c = m[1].toLowerCase(); if (G.mode === 'net' && G.code === c) return; let h = ''; try { h = sessionStorage.getItem('bs-host'); } catch (e) {} openRoom(c, h === c ? 'h' : 'g'); }
 addEventListener('hashchange', route);
-setInterval(() => { if (Net.gone && G.scr === 'prep') { status(); if (now() - Net.gone > 6000) { Net.opp = null; Net.gone = 0; publish(); } } }, 1000);
+setInterval(() => { if (G.mode === 'net' && G.scr === 'prep') { readPeers(); status(); } if (Net.gone && G.scr === 'prep') { status(); if (now() - Net.gone > 6000) { Net.opp = null; Net.gone = 0; publish(); } } }, 1000);
 picks(); if (document.fonts && document.fonts.load) document.fonts.load('20px "Lilita One"').catch(() => {});
 show('home'); route(); connect(); frame();
 if (location.hostname === 'localhost') window.__bs = { G, view, map, inpt, Net, wallHit };
