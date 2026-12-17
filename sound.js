@@ -14,13 +14,13 @@ const Snd = (() => {
   }
   // Bangla voice lines. One recording per line; each fighter plays it at their own pitch.
   const raw = {}, voices = {}, PITCH = { zahi: .93, mahi: .98, kutta: .87, bilai: 1.16 }, talking = {};
-  for (const n of ['win', 'hit1', 'hit2', 'hit3', 't1', 't2', 't3', 't4']) fetch('voice/' + n + '.mp3?v=8').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (b) { raw[n] = b; if (ac) decode(); } }).catch(() => {});
+  for (const n of ['win', 'hit1', 'hit2', 'hit3', 't1', 't2', 't3', 't4', 't5']) fetch('voice/' + n + '.mp3?v=9').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (b) { raw[n] = b; if (ac) decode(); } }).catch(() => {});
   function decode() { for (const n in raw) { const b = raw[n]; delete raw[n]; ac.decodeAudioData(b, a => { voices[n] = a; }, () => {}); } }
   function voice(n, who, v = 1, dly = 0) {
     if (!ok() || !voices[n]) return false;
     try {
       if (talking[who]) try { talking[who].stop(); } catch (e) {}
-      const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = voices[n]; s.playbackRate.value = PITCH[who] || 1; g.gain.value = 1.5 * v; s.connect(g); g.connect(out); s.start(ac.currentTime + dly); talking[who] = s; return true;
+      const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = voices[n]; s.playbackRate.value = n === 'win' ? 1 : PITCH[who] || 1; g.gain.value = 1.5 * v; s.connect(g); g.connect(out); s.start(ac.currentTime + dly); talking[who] = s; return true;
     } catch (e) { return false; }
   }
   const ok = () => ac && ac.state === 'running' && !muted;

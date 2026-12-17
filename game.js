@@ -17,13 +17,13 @@ const gunById = id => GUNS.find(g => g.id === id) || GUNS[0];
 const ZONES = [['HEADSHOT', .7, 2], ['Chest', .45, 1], ['Belly', .32, .8], ['Legs', .1, .55], ['Foot', -1, .4]];
 
 // what they shout; the recordings are voice/<key>.mp3
-const LINES = [['win', 'Bongoboltu more nai!'], ['hit1', 'Ne, mair kha!'], ['hit2', 'Ne, guli kha!'], ['hit3', 'Shahosh thakle shamne ay!'], ['t1', 'Kothay lukay asos?'], ['t2', 'Eidik ay!'], ['t3', 'Shahosh thakle shamne ash!'], ['t4', 'Ekebare bhore dibo!']];
+const LINES = [['win', 'Bongoboltu more nai!'], ['hit1', 'Ne, mair kha!'], ['hit2', 'Ne, guli kha!'], ['hit3', 'Shahosh thakle shamne ay!'], ['t1', 'Kothay lukay asos?'], ['t2', 'Eidik ay!'], ['t3', 'Shahosh thakle shamne ash!'], ['t4', 'Ekebare bhore dibo!'], ['t5', 'Apa abar ashbe!']];
 function speak(F, i) {
   const L = LINES[i]; if (!L) return; F.say = L[1]; F.sayT = now() + 2000; Snd.voice(L[0], F.ch.id, F === G.me ? 1 : .9);
   if (F === G.me) F.vo = [(F.vo ? F.vo[0] : 0) + 1, i];
 }
 function pickLine(F, from, n) { let i; do i = from + Math.floor(Math.random() * n); while (i === F.lastLine); F.lastLine = i; return i; }
-function taunt(F) { if (G.ph !== 'play' || F.dead || now() < (F.tauntAt || 0)) return; F.tauntAt = now() + 2300; F.talkAt = now() + 2300; speak(F, pickLine(F, 4, 4)); }
+function taunt(F) { if (G.ph !== 'play' || F.dead || now() < (F.tauntAt || 0)) return; F.tauntAt = now() + 2300; F.talkAt = now() + 2300; speak(F, pickLine(F, 4, 5)); }
 
 // ---------- arena (mirrored left and right) ----------
 const map = { W: 2600, GY: 1000, plats: [], solids: [] };
@@ -337,7 +337,7 @@ function hear(p) {
   const O = G.opp; if (!O || p.m !== G.m || G.ph === 'lobby') return;
   O.dd = Math.max(O.dd, num(p.dd, 0, 0, 9999));
   if (Array.isArray(p.s)) { const s = p.s; O.net = { x: num(s[0], O.x, 0, map.W), y: num(s[1], O.y, -500, map.GY), vx: num(s[2], 0, -600, 600), vy: num(s[3], 0, -1400, 1400), a: num(s[4], 0, -9999, 9999), k: num(s[5], 0, 0, 1), gnd: !!s[6], rel: !!s[8], at: now() }; }
-  if (Array.isArray(p.vo) && num(p.vo[0], 0, 0, 1e9) > (O.seenV || 0)) { O.seenV = p.vo[0]; speak(O, Math.floor(num(p.vo[1], -1, -1, 7))); }
+  if (Array.isArray(p.vo) && num(p.vo[0], 0, 0, 1e9) > (O.seenV || 0)) { O.seenV = p.vo[0]; speak(O, Math.floor(num(p.vo[1], -1, -1, 8))); }
   if (Array.isArray(p.sh)) for (const s of p.sh.slice(-8)) if (Array.isArray(s) && num(s[0], 0, 0, 1e9) > O.seenS) { O.seenS = s[0]; O.hand ^= 1; shoot(O, num(s[1], O.x, 0, map.W), num(s[2], O.y, -500, 1100), num(s[3], 0, -9999, 9999), false); }
   if (Array.isArray(p.ht)) for (const h of p.ht.slice(-6)) if (Array.isArray(h) && num(h[0], 0, 0, 1e9) > O.seenH) { O.seenH = h[0]; onHit(O, G.me, Math.floor(num(h[1], 1, 0, 4)), Math.round(num(h[2], 0, 0, 200)), G.me.x, G.me.y - tall(G.me) * [.85, .6, .4, .2, .05][Math.floor(num(h[1], 1, 0, 4))]); }
 }
