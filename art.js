@@ -4,7 +4,7 @@ const INK = '#1d1433';
 const CHARS = [
   { id: 'zahi', name: 'Rizzler Zahi', tag: 'The ultimate aura farmer. Zero hesitation, unlimited rizz. 🗿', bg: '#ff5b4d', skin: '#d99a6c', shade: '#bd7c52',
     suit: '#23232e', suitHi: '#3d3d4d', pants: '#1b1b25', shirt: '#ffffff', tie: '#e01f3d', shoe: '#0e0e14', hat: '#1a1a23', band: '#f2b61c', lens: '#12222c', frame: '#f2b61c', hair: '#17110f' },
-  { id: 'mahi', name: 'Saddy Daddy', tag: 'Beige suit, smooth as butter', bg: '#17b3a6', skin: '#e3ab7d', shade: '#c88c5f',
+  { id: 'mahi', name: 'Saddy Waddy', tag: 'Professional yapper. Part-time heartbreaker, full-time disappointment. 100% aura, 0% responsibility. 💀🗿', bg: '#17b3a6', skin: '#e3ab7d', shade: '#c88c5f',
     suit: '#dcc193', suitHi: '#f2deb6', pants: '#cdb080', shirt: '#4a2740', tie: '#f0c24a', shoe: '#7a4526', hat: '#e6cfa2', band: '#5b2c4c', lens: '#4c1f3f', frame: '#3a2118', hair: '#3b2117' },
   { id: 'kutta', name: 'NPC Kutta', tag: 'Street dog with nothing to lose', bg: '#ffab2e', skin: '#b9794a', shade: '#935a33',
     pants: '#5b6f93', patch: '#d65b4a', vest: '#d9d3c4', wrap: '#f0e6cf', band: '#d42f3c' },

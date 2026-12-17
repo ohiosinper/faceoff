@@ -7,7 +7,7 @@ A shooting game for 2 to 4 players, on phone and computer. Make a room, send the
 ## How it works
 
 - Each player has 100 HP. Everyone fights for themselves. The last one standing wins. If 120 seconds run out, the most HP wins.
-- Fighters: Rizzler Zahi, Saddy Daddy, NPC Kutta, Bhitu Bilai. They differ only in looks.
+- Fighters: Rizzler Zahi, Saddy Waddy, NPC Kutta, Bhitu Bilai. They differ only in looks.
 - Guns: Desert Eagle, Sniper, AK-47, Double Revolver.
 - Damage is highest on the head, then chest, belly, legs and feet.
 
