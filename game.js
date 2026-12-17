@@ -74,12 +74,16 @@ function step(F, i, dt, enemy) {
   F.drop = Math.max(0, F.drop - dt);
   if (i.jump && F.gnd) {
     if (F.cr && map.plats.some(p => Math.abs(p.y - F.y) < 2)) { F.drop = .22; F.gnd = false; F.cr = false; }
-    else { F.vy = -930; F.gnd = false; F.cr = false; if (F === G.me) Snd.play('jump', .8); dust(F.x, F.y, 6); }
+    else { F.vy = -950; F.gnd = false; F.cr = false; if (F === G.me) Snd.play('jump', .8); dust(F.x, F.y, 6); }
   }
   F.vy = Math.min(1300, F.vy + 2050 * dt);
   // sideways
   F.block = false; let nx = clamp(F.x + F.vx * dt, 16, map.W - 16); const h = tall(F);
   for (const b of map.solids) if (hitsBox(nx, F.y, h, b)) { if (hitsBox(F.x, F.y, h, b)) continue; nx = F.vx > 0 ? b.x - 15 : b.x + b.w + 15; F.vx = 0; F.block = true; }
+  // planks are solid from the side too; feet close to the top step up onto the edge
+  if (!F.drop) for (const p of map.plats) if (hitsBox(nx, F.y, h, p) && !hitsBox(F.x, F.y, h, p)) {
+    if (F.y - p.y < 26 && F.vy > -330) { F.y = p.y; F.vy = 0; nx = F.x < p.x ? Math.max(nx, p.x - 3) : Math.min(nx, p.x + p.w + 3); } else { nx = F.x < p.x ? p.x - 15 : p.x + p.w + 15; F.vx = 0; F.block = true; }
+  }
   F.x = nx;
   // up and down
   const was = F.gnd, vy0 = F.vy; let ny = F.y + F.vy * dt; F.gnd = false;
@@ -87,6 +91,11 @@ function step(F, i, dt, enemy) {
   if (ny >= map.GY) land(map.GY);
   for (const b of map.solids) if (F.vy >= 0 && F.x + 15 > b.x && F.x - 15 < b.x + b.w && F.y <= b.y + 6 && ny >= b.y) land(b.y);
   if (!F.drop) for (const p of map.plats) if (F.vy >= 0 && F.x + 8 > p.x && F.x - 8 < p.x + p.w && F.y <= p.y + 1 && ny >= p.y) land(p.y);
+  // jumping into a plank from below: bump the head and fall back
+  if (F.vy < 0) for (const p of map.plats) { const under = p.y + p.h; if (F.x + 15 > p.x && F.x - 15 < p.x + p.w && F.y - h >= under - 1 && ny - h < under) {
+    // only clipping the corner: slide out past the edge and keep rising
+    if (F.x < p.x + 20) { F.x = p.x - 15; F.vx = 0; continue; } if (F.x > p.x + p.w - 20) { F.x = p.x + p.w + 15; F.vx = 0; continue; }
+    ny = under + h; F.vy = 40; dust(F.x, under + 6, 4); if (F === G.me) Snd.play('cover', .6); } }
   F.y = ny;
   if (!was && F.gnd && vy0 > 350) { dust(F.x, F.y, 8); if (F === G.me) Snd.play('land', .9); }
   stride(F, dt);
