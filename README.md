@@ -17,11 +17,11 @@ A shooting game for 2 to 4 players, on phone and computer. Make a room, send the
 |---|---|---|
 | Move | Left stick | A / D |
 | Run | Push the left stick all the way | Hold Shift |
-| Jump | Jump, or left stick up | W or Space |
-| Squat | Squat, or left stick down | S |
+| Jump | Left stick up | W or Space |
+| Squat | Hold left stick down | S |
 | Hide behind cover | Hide | E |
 | Aim and fire | Right stick, push to the edge to fire | Mouse, left click |
-| Scope | Scope | Right click or Q |
+| Scope | Sniper only: hold the aim | Right click or Q |
 | Reload | Reload | R |
 | Taunt | Taunt | T |
 
