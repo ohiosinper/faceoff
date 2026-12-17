@@ -14,7 +14,7 @@ const Snd = (() => {
   }
   // Bangla voice lines. One recording per line; each fighter plays it at their own pitch.
   const raw = {}, voices = {}, PITCH = { zahi: .93, mahi: .98, kutta: .87, bilai: 1.16 }, talking = {};
-  for (const n of ['win', 'hit1', 'hit2', 'hit3', 't1', 't2', 't3', 't4', 't5']) fetch('voice/' + n + '.mp3?v=16').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (b) { raw[n] = b; if (ac) decode(); } }).catch(() => {});
+  for (const n of ['win', 'hit1', 'hit2', 'hit3', 't1', 't2', 't3', 't4', 't5']) fetch('voice/' + n + '.mp3?v=17').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (b) { raw[n] = b; if (ac) decode(); } }).catch(() => {});
   function decode() { for (const n in raw) { const b = raw[n]; delete raw[n]; ac.decodeAudioData(b, a => { voices[n] = a; }, () => {}); } }
   function voice(n, who, v = 1, dly = 0) {
     if (!ok() || !voices[n]) return false;
@@ -55,6 +55,7 @@ const Snd = (() => {
   addEventListener('pointerdown', unlock, true); addEventListener('keydown', unlock, true); addEventListener('touchend', unlock, true);
   return {
     play(n, v = 1) { if (ok() && S[n] && v > .02) try { S[n](Math.min(1.2, v)); } catch (e) {} },
+    hush(who) { if (talking[who]) try { talking[who].stop(); } catch (e) {} },
     voice, get voices() { return Object.keys(voices).length; },
     get muted() { return muted; },
     toggle() { muted = !muted; unlock(); if (out) out.gain.value = muted ? 0 : .55; try { localStorage.setItem('bs-mute', muted ? '1' : '0'); } catch (e) {} return muted; }

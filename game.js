@@ -413,7 +413,8 @@ function showEnd() {
   $('endTitle').textContent = W ? nameOf(W) + ' wins!' : 'It’s a draw';
   $('endWhy').textContent = r.why === 'left' ? (two ? 'Your friend left the match.' : 'Everyone else left the match.') : r.why === 'ko' ? (win ? (two ? 'Knockout. You took them down.' : 'Last one standing.') : W ? 'You were knocked out.' : 'You knocked each other out.') : !W ? 'Time up with equal HP.' : win ? 'Time up. You had the most HP left.' : 'Time up. You had less HP left.';
   $('endHp').textContent = G.all.slice().sort((a, b) => r.hp[b.id] - r.hp[a.id]).map(f => (f === G.me ? f.nm || 'You' : nameOf(f)) + ' ' + r.hp[f.id] + ' HP').join(', ');
-  Snd.play(W && !win ? 'lose' : 'win'); if (W) Snd.voice('win', W.ch.id, 1, 1.1);
+  // the win recording has its own drums and crowd; the plain tunes are for draws, or if it could not load
+  if (!W || !Snd.voice('win', 'party', win ? 1 : .8, .15)) Snd.play(W && !win ? 'lose' : 'win');
 }
 function tick(dt) {
   if (G.scr !== 'game' || !G.me) return;
@@ -629,8 +630,8 @@ $('create').onclick = () => { const A = 'abcdefghjkmnpqrstuvwxyz23456789'; let c
 $('joinForm').onsubmit = e => { e.preventDefault(); const c = $('code').value.trim().toLowerCase().replace(/^.*room[-=]/, ''); if (/^[a-z0-9]{4,8}$/.test(c)) { note(''); openRoom(c, 'g'); } else note('Type the 5-character room code your friend sees.'); };
 $('solo').onclick = () => { G.mode = 'bot'; G.role = 'h'; G.ph = 'lobby'; $('prepTitle').textContent = 'Practice match'; $('roomBox').hidden = true; show('prep'); };
 $('ready').onclick = () => { Snd.play('ready'); if (G.mode === 'bot') return startMatch(G.m + 1, MATCH + COUNT); G.rd = G.rd ? 0 : G.m + 1; publish(); tryStart(); status(); };
-$('leave').onclick = $('quit').onclick = leave;
-$('again').onclick = () => { G.ph = 'lobby'; G.rd = 0; G.res = null; G.me = null; G.all = []; show('prep'); publish(); readPeers(); };
+$('leave').onclick = leave; $('quit').onclick = () => { Snd.hush('party'); leave(); };
+$('again').onclick = () => { Snd.hush('party'); G.ph = 'lobby'; G.rd = 0; G.res = null; G.me = null; G.all = []; show('prep'); publish(); readPeers(); };
 for (const b of document.querySelectorAll('.count button')) b.onclick = () => { G.np = +b.dataset.n; G.rd = 0; Snd.play('click'); keep(); if (G.mode === 'net') { Net.list = Net.list.slice(0, G.np - 1); publish(); readPeers(); } markCount(); status(); };
 $('copy').onclick = async () => { const l = $('link'); try { await navigator.clipboard.writeText(l.value); $('copy').textContent = 'Copied'; } catch (e) { l.focus(); l.select(); $('copy').textContent = 'Press and hold to copy'; } setTimeout(() => $('copy').textContent = 'Copy link', 2200); };
 $('share').hidden = !navigator.share;
