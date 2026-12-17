@@ -1,5 +1,7 @@
 # FACEOFF
 
+![FACEOFF](share.jpg)
+
 A shooting game for 2 to 4 players, on phone and computer. Make a room, send the link to your friends, and fight for 120 seconds. No login needed.
 
 **Play:** https://ohiosinper.github.io/faceoff/

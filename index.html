@@ -4,6 +4,11 @@
 <title>FACEOFF</title>
 <meta name="description" content="A free shooting game for 2 to 4 players. Make a room, send the link, pick a fighter and a gun, and hide behind cover for 120 seconds.">
 <meta property="og:title" content="FACEOFF">
+<meta property="og:type" content="website"><meta property="og:site_name" content="FACEOFF">
+<meta property="og:image" content="https://ohiosinper.github.io/faceoff/share.jpg"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="FACEOFF: Rizzler Zahi and Saddy Waddy pointing guns at each other">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://ohiosinper.github.io/faceoff/share.jpg">
+<link rel="icon" type="image/png" sizes="48x48" href="icon-48.png"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#1fb5d8">
 <meta property="og:description" content="Shooting game for 2 to 4 players. Open the link and play, no login.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700&family=Lilita+One&display=swap">
 <style>
@@ -99,12 +104,12 @@ details ul{margin:6px 0 0;padding-left:20px}
 <section id="end" class="screen" hidden><div><h2 id="endTitle"></h2><p id="endWhy" style="font-size:20px;font-weight:700"></p></div>
 <div class="foot"><p id="endHp" class="num"></p><div class="row" style="justify-content:center"><button id="again" class="red" type="button">Play again</button><button id="quit" class="plain" type="button">Leave</button></div></div></section>
 
-<script src="peerjs.min.js"></script><script src="net.js?v=17"></script><script src="art.js?v=17"></script><script src="sound.js?v=17"></script><script src="game.js?v=17"></script>
+<script src="peerjs.min.js"></script><script src="net.js?v=18"></script><script src="art.js?v=18"></script><script src="sound.js?v=18"></script><script src="game.js?v=18"></script>
 <script>
 // Phones keep old copies of the page. Ask for the current version number and reload once if this copy is behind.
 // When releasing: raise the number here, in version.txt and in the ?v= of the scripts above.
 {
-  const V = '17', tag = document.getElementById('ver'); tag.textContent = 'Version ' + V;
+  const V = '18', tag = document.getElementById('ver'); tag.textContent = 'Version ' + V;
   const check = async () => {
     if (document.getElementById('home').hidden && document.getElementById('prep').hidden) return;
     try {
