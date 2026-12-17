@@ -51,6 +51,7 @@ button.red{background:var(--red);color:#fff}button.plain{background:#fff}
 #prep h2{font-size:34px;margin-top:52px}#prep h3{font-size:22px;margin-bottom:10px}
 #roomBox{background:var(--sun);border:3px solid var(--ink);border-radius:16px;padding:14px;display:grid;gap:10px}
 #roomBox b.num{font-size:38px;letter-spacing:.06em}
+#myName{width:100%;max-width:420px;font:700 20px "Baloo 2",sans-serif;border:3px solid var(--ink);border-radius:14px;padding:8px 14px;min-height:50px;background:#fff;color:var(--ink);user-select:text;-webkit-user-select:text}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 #link{flex:1 1 220px;font:500 15px "Baloo 2",sans-serif;padding:10px;border:3px solid var(--ink);border-radius:12px;background:#fff;color:var(--ink);user-select:text;-webkit-user-select:text}
 .pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -75,6 +76,7 @@ details ul{margin:6px 0 0;padding-left:20px}
     <p>Send this link to your friend. They can play straight away, with no login.</p>
     <button id="share" type="button" class="plain">Share link</button>
   </div>
+  <div id="nameBox"><h3><label for="myName">Your name</label></h3><input id="myName" maxlength="14" placeholder="Type a name" autocomplete="nickname" autocapitalize="words" spellcheck="false"></div>
   <div><h3>Choose your fighter</h3><div class="pick" id="chars"></div></div>
   <div><h3>Choose your gun for this match</h3><div class="pick" id="guns"></div></div>
   <details open><summary>How to play</summary><ul id="howto"></ul></details>
@@ -92,5 +94,5 @@ details ul{margin:6px 0 0;padding-left:20px}
 <section id="end" class="screen" hidden><div><h2 id="endTitle"></h2><p id="endWhy" style="font-size:20px;font-weight:700"></p></div>
 <div class="foot"><p id="endHp" class="num"></p><div class="row" style="justify-content:center"><button id="again" class="red" type="button">Play again</button><button id="quit" class="plain" type="button">Leave</button></div></div></section>
 
-<script src="peerjs.min.js"></script><script src="net.js"></script><script src="art.js"></script><script src="sound.js"></script><script src="game.js"></script>
+<script src="peerjs.min.js"></script><script src="net.js?v=2"></script><script src="art.js?v=2"></script><script src="sound.js?v=2"></script><script src="game.js?v=2"></script>
 </body></html>

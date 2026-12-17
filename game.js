@@ -31,7 +31,10 @@ const map = { W: 2600, GY: 1000, plats: [], solids: [] };
 
 // ---------- state ----------
 const save = (() => { try { return JSON.parse(localStorage.getItem('bs-pick')) || {}; } catch (e) { return {}; } })();
-const G = { scr: 'home', mode: 'bot', role: 'h', code: '', ch: charById(save.ch).id, gun: gunById(save.gun).id, rd: 0, m: 0, ph: 'lobby', end: 0, res: null, me: null, opp: null, bullets: [], parts: [], floats: [], shake: 0, hurt: 0, hurtDir: 0, mark: 0, koAt: 0, lastBeep: 99, msg: '', msgT: 0 };
+// names come from other players too: plain text, no hidden characters, 14 letters at most
+const cleanName = v => typeof v === 'string' ? Array.from(v.replace(/(?![\u200c\u200d])[\p{Cc}\p{Cf}\p{Co}\p{Cs}]/gu, '').replace(/\s+/g, ' ').trim()).slice(0, 14).join('') : '';
+const nameOf = F => F.nm || F.ch.name;
+const G = { name: cleanName(save.name), scr: 'home', mode: 'bot', role: 'h', code: '', ch: charById(save.ch).id, gun: gunById(save.gun).id, rd: 0, m: 0, ph: 'lobby', end: 0, res: null, me: null, opp: null, bullets: [], parts: [], floats: [], shake: 0, hurt: 0, hurtDir: 0, mark: 0, koAt: 0, lastBeep: 99, msg: '', msgT: 0 };
 const view = { x: 1300, y: 800, s: 1, W: 0, H: 0, rot: false, dpr: 1 };
 const inpt = { keys: {}, mx: 0, my: 0, down: false, right: false, scope: false, touch: matchMedia('(pointer:coarse)').matches, joy: null, aim: null, jump: false, hide: false, reload: false, btn: {} };
 
@@ -279,7 +282,7 @@ async function connect() {
 }
 function publish(full) {
   if (!Net.room || G.mode !== 'net') return;
-  const p = { v: 1, rm: G.code, role: G.role, g: G.role === 'h' && Net.opp ? Net.opp.peer : null, ch: G.ch, gun: G.gun, rd: G.rd, m: G.m, ph: G.ph, t: +((G.end - now()) / 1000).toFixed(2), res: G.role === 'h' && G.res ? G.res.net : null };
+  const p = { v: 1, rm: G.code, role: G.role, g: G.role === 'h' && Net.opp ? Net.opp.peer : null, nm: G.name, ch: G.ch, gun: G.gun, rd: G.rd, m: G.m, ph: G.ph, t: +((G.end - now()) / 1000).toFixed(2), res: G.role === 'h' && G.res ? G.res.net : null };
   if (full && G.me) { const F = G.me; p.s = [+F.x.toFixed(1), +F.y.toFixed(1), Math.round(F.vx), Math.round(F.vy), +F.a.toFixed(3), +F.k.toFixed(2), F.gnd ? 1 : 0, F.scope ? 1 : 0, F.rel > 0 ? 1 : 0]; p.dd = F.dd; p.sh = F.shots; p.ht = F.hits; }
   else { p.s = null; p.sh = null; p.ht = null; p.dd = G.me ? G.me.dd : 0; }
   Net.room.presence(p).catch(() => {});
@@ -326,6 +329,7 @@ function startMatch(m, t) {
   const host = G.role === 'h', p = G.mode === 'net' && Net.opp ? Net.opp.presence : null;
   let oc, og; if (p) { oc = p.ch; og = p.gun; } else { const r = CHARS.filter(c => c.id !== G.ch); oc = r[Math.floor(Math.random() * r.length)].id; og = GUNS[Math.floor(Math.random() * 4)].id; }
   Object.assign(G, { m, ph: 'play', end: now() + t * 1000, res: null, bullets: [], parts: [], floats: [], shake: 0, hurt: 0, koAt: 0, lastBeep: 99, me: fighter(G.ch, G.gun, host ? 0 : 1), opp: fighter(oc, og, host ? 1 : 0) });
+  G.me.nm = G.name; G.opp.nm = p ? cleanName(p.nm) : '';
   clearInput(); view.x = G.me.x; view.y = G.me.y - 100; show('game'); publish(true);
 }
 function finish(w, mine, theirs, why) {
@@ -336,9 +340,9 @@ function finish(w, mine, theirs, why) {
 }
 function showEnd() {
   const r = G.res, win = r.w === 'me'; show('end'); G.conf = []; G.endAt = now();
-  $('endTitle').textContent = r.w === 'draw' ? 'It’s a draw' : (win ? G.me : G.opp).ch.name + ' wins!';
+  $('endTitle').textContent = r.w === 'draw' ? 'It’s a draw' : nameOf(win ? G.me : G.opp) + ' wins!';
   $('endWhy').textContent = r.why === 'left' ? 'Your friend left the match.' : r.why === 'ko' ? (win ? 'Knockout. You took them down.' : r.w === 'draw' ? 'You knocked each other out.' : 'You were knocked out.') : r.w === 'draw' ? 'Time up with equal HP.' : win ? 'Time up. You had more HP left.' : 'Time up. You had less HP left.';
-  $('endHp').textContent = `You ${r.mine} HP, ${G.mode === 'bot' ? 'bot' : 'friend'} ${r.theirs} HP`; Snd.play(r.w === 'opp' ? 'lose' : 'win');
+  $('endHp').textContent = `${G.me.nm || 'You'} ${r.mine} HP, ${G.opp.nm || (G.mode === 'bot' ? 'bot' : 'friend')} ${r.theirs} HP`; Snd.play(r.w === 'opp' ? 'lose' : 'win');
 }
 function tick(dt) {
   if (G.scr !== 'game' || !G.me) return;
@@ -393,7 +397,7 @@ function drawGame(t) {
     g.fillStyle = 'rgba(29,20,51,.22)'; if (P.gnd) { g.beginPath(); g.ellipse(P.x, P.y + 2, 24, 5, 0, 0, 7); g.fill(); }
     drawSoldier(g, pose(P, t), P.ch);
     if (P.hurt > .55) { g.globalAlpha = (P.hurt - .55) * 1.6; g.fillStyle = '#fff'; g.beginPath(); g.ellipse(P.x, P.y - tall(P) / 2, 30, tall(P) / 2 + 8, 0, 0, 7); g.fill(); g.globalAlpha = 1; }
-    if (!P.dead) text(P === G.me ? 'You' : P.ch.name, P.x, P.y - tall(P) - 30, 15, P === G.me ? '#9be33f' : '#ff8a94');
+    if (!P.dead) text(P === G.me ? P.nm || 'You' : nameOf(P), P.x, P.y - tall(P) - 30, 15, P === G.me ? '#9be33f' : '#ff8a94');
   }
   for (const b of G.bullets) { const v = Math.hypot(b.vx, b.vy), dx = b.vx / v, dy = b.vy / v, far = Math.hypot(b.x - b.own.x, b.y - b.own.y); if (far < b.skip) continue; const L = Math.min(58, far - b.skip + 6); line(g, '#ff9a1f', 6, [[b.x - dx * L, b.y - dy * L], [b.x, b.y]]); line(g, '#fff8c9', 3, [[b.x - dx * L * .6, b.y - dy * L * .6], [b.x, b.y]]); }
   for (const p of G.parts) { const q = p.life / p.max; g.globalAlpha = Math.min(1, q * 1.6); if (p.t === 'ring') { g.strokeStyle = p.c; g.lineWidth = 6 * q; g.beginPath(); g.arc(p.x, p.y, p.r * (1 - q) + 6, 0, 7); g.stroke(); } else { g.fillStyle = p.c; g.beginPath(); g.arc(p.x, p.y, p.r * (p.t ? 1 : q), 0, 7); g.fill(); } } g.globalAlpha = 1;
@@ -414,7 +418,7 @@ function hud(t) {
   // health bars and clock
   const bw = Math.min(250 * u, W / 2 - 62 * u - p), y = 14 * u;
   const bar = (P, x, flip, nm) => { const v = hp(P); P.show = lerp(P.show == null ? 100 : P.show, v, .06); shape(g, '#fff', g => rr(g, x, y, bw, 24 * u, 8 * u), 4); g.save(); g.beginPath(); rr(g, x + 2, y + 2, bw - 4, 24 * u - 4, 6 * u); g.clip(); g.fillStyle = '#e9dfe8'; g.fillRect(x, y, bw, 40); const f = (n, c) => { g.fillStyle = c; const w = bw * n / 100; g.fillRect(flip ? x + bw - w : x, y, w, 40); }; f(P.show, '#ffb0b6'); f(v, v > 50 ? '#57c437' : v > 25 ? '#ffb41f' : '#ff3f52'); g.restore(); text(v + ' HP', flip ? x + 10 * u : x + bw - 10 * u, y + 12.5 * u, 15 * u, '#fff', flip ? 'left' : 'right'); text(nm, flip ? x + bw : x, y + 38 * u, 16 * u, '#fff', flip ? 'right' : 'left'); };
-  bar(M, p, 0, M.ch.name); bar(O, W - p - bw, 1, O.ch.name);
+  bar(M, p, 0, nameOf(M)); bar(O, W - p - bw, 1, nameOf(O));
   const s = Math.ceil(clamp(left, 0, MATCH)), hot = s <= 10; text(Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'), W / 2, y + 16 * u, (hot ? 38 + 4 * Math.sin(t * 12) : 34) * u, hot ? '#ff6a76' : '#ffd23f');
   // arrow to an enemy who has just fired off screen
   const ox = (O.x - view.x) * view.s + W / 2; if ((ox < 0 || ox > W) && now() - (O.lastShot || -1e9) < 2200) { const x = ox < 0 ? p + 16 : W - p - 16, d = ox < 0 ? -1 : 1, yy = H * .42; shape(g, '#ff4f5e', g => { g.moveTo(x + d * 14, yy); g.lineTo(x - d * 10, yy - 15); g.lineTo(x - d * 10, yy + 15); g.closePath(); }, 4); }
@@ -426,7 +430,7 @@ function hud(t) {
   if (!M.dead) { const r = 11 + M.bloom * 130; g.lineCap = 'round'; for (const [c, w] of [[INK, 6], ['#fff', 2.6]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { g.moveTo(cx + a * r, cy + b * r); g.lineTo(cx + a * (r + 9), cy + b * (r + 9)); } g.moveTo(cx, cy); g.lineTo(cx + .1, cy); g.stroke(); } }
   if (G.mark > 0) { const r = 8 + 10 * G.mark; for (const [c, w] of [[INK, 8], [G.markHead ? '#ffd23f' : '#ff4f5e', 4]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); for (const [a, b] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { g.moveTo(cx + a * 6, cy + b * 6); g.lineTo(cx + a * r * 1.4, cy + b * r * 1.4); } g.stroke(); } }
   if (inpt.touch && G.ph === 'play' && !M.dead) pads();
-  const c = left - MATCH; if (G.ph === 'play' && c > 0) { const n = Math.ceil(c), q = c % 1; text(n > 3 ? 'Ready' : n, W / 2, H * .42, (n > 3 ? 60 : 90 + q * 60) * u, '#ffd23f'); text(M.ch.name + '  vs  ' + O.ch.name, W / 2, H * .7, 26 * u); }
+  const c = left - MATCH; if (G.ph === 'play' && c > 0) { const n = Math.ceil(c), q = c % 1; text(n > 3 ? 'Ready' : n, W / 2, H * .42, (n > 3 ? 60 : 90 + q * 60) * u, '#ffd23f'); text(nameOf(M) + '  vs  ' + nameOf(O), W / 2, H * .7, 26 * u); }
   else if (G.ph === 'play' && c > -.8) text('Fight!', W / 2, H * .42, 100 * u, '#ff5b6a');
   else if (G.ph === 'over') text(G.res.why === 'ko' ? 'K.O.!' : G.res.why === 'time' ? 'Time up!' : 'They left', W / 2, H * .42, 100 * u, '#ffd23f');
   else if (G.msgT > 0) text(G.msg, W / 2, H * .3, 22 * u);
@@ -483,7 +487,7 @@ function status() {
   else if (!Net.room) { m = 'Can’t connect. Check your internet and reload the page.'; b.disabled = true; }
   else if (Net.full) { m = 'This room already has two players.'; b.disabled = true; }
   else if (!Net.opp || Net.gone) m = G.role === 'h' ? 'Waiting for your friend to join…' : 'Looking for your friend’s room…';
-  else { const o = Net.opp.presence, n = G.m + 1, who = charById(o.ch).name; m = o.rd === n ? (G.rd ? 'Starting…' : who + ' is ready. Your turn.') : G.rd ? 'Waiting for your friend to be ready…' : 'Your friend is here. Pick, then press Ready.'; }
+  else { const o = Net.opp.presence, n = G.m + 1, who = cleanName(o.nm) || charById(o.ch).name; m = o.rd === n ? (G.rd ? 'Starting…' : who + ' is ready. Your turn.') : G.rd ? 'Waiting for your friend to be ready…' : (cleanName(o.nm) || 'Your friend') + ' is here. Pick, then press Ready.'; }
   $('status').textContent = m;
 }
 function openRoom(code, role) {
@@ -507,7 +511,11 @@ function picks() {
   mark();
 }
 function mark() { for (const b of $('chars').children) b.setAttribute('aria-pressed', b.dataset.ch === G.ch); for (const b of $('guns').children) b.setAttribute('aria-pressed', b.dataset.gun === G.gun); }
-function choose(k, v) { G[k] = v; G.rd = 0; Snd.play('click'); mark(); try { localStorage.setItem('bs-pick', JSON.stringify({ ch: G.ch, gun: G.gun })); } catch (e) {} publish(); status(); }
+function keep() { try { localStorage.setItem('bs-pick', JSON.stringify({ ch: G.ch, gun: G.gun, name: G.name })); } catch (e) {} }
+function choose(k, v) { G[k] = v; G.rd = 0; Snd.play('click'); mark(); keep(); publish(); status(); }
+$('myName').value = G.name;
+$('myName').oninput = e => { G.name = cleanName(e.target.value); keep(); publish(); };
+$('myName').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
 $('create').onclick = () => { const A = 'abcdefghjkmnpqrstuvwxyz23456789'; let c = ''; for (let i = 0; i < 5; i++) c += A[Math.floor(Math.random() * A.length)]; openRoom(c, 'h'); };
 $('joinForm').onsubmit = e => { e.preventDefault(); const c = $('code').value.trim().toLowerCase().replace(/^.*room-/, ''); if (/^[a-z0-9]{4,8}$/.test(c)) { note(''); openRoom(c, 'g'); } else note('Type the 5-character room code your friend sees.'); };
 $('solo').onclick = () => { G.mode = 'bot'; G.role = 'h'; G.ph = 'lobby'; $('prepTitle').textContent = 'Practice match'; $('roomBox').hidden = true; show('prep'); };
