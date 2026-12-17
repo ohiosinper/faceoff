@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>FACEOFF</title>
+<meta name="description" content="A free 1v1 shooting game. Make a room, send the link, pick a fighter and a gun, and hide behind cover for 120 seconds.">
+<meta property="og:title" content="FACEOFF">
+<meta property="og:description" content="1v1 shooting game. Open the link and play, no login.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700&family=Lilita+One&display=swap">
+<style>
+:root{color-scheme:light;--ink:#1d1433;--sky:#1fb5d8;--sun:#ffc928;--red:#ff4f5e;--paper:#fffaf0}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--sky);color:var(--ink);font:500 16px/1.4 "Baloo 2",system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+h1,h2,h3,button,.num{font-family:"Lilita One","Baloo 2",Impact,sans-serif;font-weight:400;margin:0;line-height:1.05}
+p{margin:0}[hidden]{display:none!important}
+button{border:3px solid var(--ink);border-radius:14px;background:var(--sun);color:var(--ink);font-size:20px;padding:10px 20px;min-height:48px;box-shadow:0 5px 0 var(--ink);cursor:pointer;touch-action:manipulation}
+button:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}button:disabled{opacity:.55;cursor:default}
+button.red{background:var(--red);color:#fff}button.plain{background:#fff}
+:focus-visible{outline:4px solid #fff;outline-offset:2px}
+.screen{position:fixed;inset:0;overflow-y:auto;z-index:2}
+#bg{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<canvas id="bg" aria-label="Game arena"></canvas>
+
+<style>
+#home{display:flex;flex-direction:column;justify-content:space-between;gap:16px;padding:max(16px,3vh) 16px}
+#home header{text-align:center}
+#home h1{font-size:clamp(46px,13vw,104px);color:#fff;-webkit-text-stroke:clamp(8px,2vw,14px) var(--ink);paint-order:stroke fill}
+#home header p{font-size:18px;font-weight:700}
+.menu{width:min(100%,460px);margin:0 auto;display:grid;gap:14px}
+.menu>button{font-size:24px;min-height:58px}
+.join{display:flex;gap:10px}.join input{flex:1;font:700 20px "Baloo 2",sans-serif;text-transform:uppercase;border:3px solid var(--ink);border-radius:14px;padding:8px 14px;background:#fff;color:var(--ink);width:100%}
+.note{background:var(--paper);border:3px solid var(--ink);border-radius:12px;padding:8px 12px;font-size:15px}
+#tools{position:fixed;right:12px;top:12px;z-index:4;display:flex;gap:8px}#tools button{font-size:15px;padding:4px 12px;min-height:44px;background:#fff;box-shadow:0 3px 0 var(--ink)}
+</style>
+<div id="tools"><button id="full" type="button">Full screen</button><button id="mute" type="button">Sound on</button></div>
+<main id="home" class="screen">
+  <header style="padding-top:52px"><h1>FACEOFF</h1><p>One friend. 100 HP each. 120 seconds.</p></header>
+  <div class="menu">
+    <button id="create" class="red" type="button">Create a room</button>
+    <form class="join" id="joinForm"><input id="code" maxlength="8" placeholder="Room code" aria-label="Room code" autocomplete="off" autocapitalize="characters"><button>Join</button></form>
+    <button id="solo" class="plain" type="button">Practice against a bot</button>
+    <p class="note" id="homeNote" role="status" hidden></p>
+  </div>
+</main>
+
+<style>
+#prep{background:var(--sky);padding:16px 16px 110px}
+#prep>div{max-width:980px;margin:0 auto;display:grid;gap:18px}
+#prep h2{font-size:34px;margin-top:52px}#prep h3{font-size:22px;margin-bottom:10px}
+#roomBox{background:var(--sun);border:3px solid var(--ink);border-radius:16px;padding:14px;display:grid;gap:10px}
+#roomBox b.num{font-size:38px;letter-spacing:.06em}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#link{flex:1 1 220px;font:500 15px "Baloo 2",sans-serif;padding:10px;border:3px solid var(--ink);border-radius:12px;background:#fff;color:var(--ink);user-select:text;-webkit-user-select:text}
+.pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(min-width:680px){.pick{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.pick button{padding:0 0 10px;text-align:left;overflow:hidden;background:#fff;display:flex;flex-direction:column}
+.pick canvas{width:100%;display:block;border-bottom:3px solid var(--ink)}
+.pick span{padding:8px 12px 0;font-size:19px}.pick small{padding:2px 12px 0;font:500 14px/1.25 "Baloo 2",sans-serif}
+.pick button[aria-pressed=true]{background:var(--ink);color:#fff;transform:translateY(4px);box-shadow:0 1px 0 var(--ink),0 0 0 5px #fff}
+.bars{display:grid;grid-template-columns:auto 1fr;gap:3px 8px;padding:6px 12px 0;font:500 13px/1.3 "Baloo 2",sans-serif;align-items:center}
+.bars i{height:9px;border-radius:5px;background:rgba(130,120,160,.3);overflow:hidden}.bars i::after{content:"";display:block;height:100%;width:var(--v);background:var(--red)}
+#bar{position:fixed;left:0;right:0;bottom:0;background:var(--ink);color:#fff;padding:12px 16px 16px;z-index:3}
+#bar>div{max-width:980px;margin:0 auto;display:flex;gap:12px;align-items:center;justify-content:space-between}
+#bar p{flex:1;font-weight:700;line-height:1.2}#bar button{border-color:#fff;box-shadow:none}
+details{background:var(--paper);border:3px solid var(--ink);border-radius:14px;padding:10px 14px}summary{font-weight:700;cursor:pointer;min-height:28px}
+details ul{margin:6px 0 0;padding-left:20px}
+</style>
+<section id="prep" class="screen" hidden><div>
+  <h2 id="prepTitle">Get ready</h2>
+  <div id="roomBox">
+    <div class="row"><span>Room code</span><b class="num" id="roomCode"></b></div>
+    <div class="row"><input id="link" readonly aria-label="Invite link"><button id="copy" type="button">Copy link</button></div>
+    <p>Send this link to your friend. They can play straight away, with no login.</p>
+    <button id="share" type="button" class="plain">Share link</button>
+  </div>
+  <div><h3>Choose your fighter</h3><div class="pick" id="chars"></div></div>
+  <div><h3>Choose your gun for this match</h3><div class="pick" id="guns"></div></div>
+  <details open><summary>How to play</summary><ul id="howto"></ul></details>
+</div>
+<div id="bar"><div><button id="leave" class="plain" type="button">Leave</button><p id="status" role="status"></p><button id="ready" class="red" type="button">Ready</button></div></div></section>
+
+<style>
+#end{display:flex;flex-direction:column;justify-content:space-between;text-align:center;padding:64px 16px 22px;pointer-events:none}
+#end *{pointer-events:auto}
+#end h2{font-size:clamp(40px,11vw,88px);color:#fff;-webkit-text-stroke:clamp(8px,2vw,12px) var(--ink);paint-order:stroke fill}
+#end .foot{display:grid;gap:12px;justify-items:center}
+@media(max-height:520px) and (orientation:landscape){#end{padding:24px 50% 20px 20px}#end h2{font-size:44px}}
+#endHp{font-size:24px;background:var(--paper);border:3px solid var(--ink);border-radius:14px;padding:8px 18px}
+</style>
+<section id="end" class="screen" hidden><div><h2 id="endTitle"></h2><p id="endWhy" style="font-size:20px;font-weight:700"></p></div>
+<div class="foot"><p id="endHp" class="num"></p><div class="row" style="justify-content:center"><button id="again" class="red" type="button">Play again</button><button id="quit" class="plain" type="button">Leave</button></div></div></section>
+
+<script src="peerjs.min.js"></script><script src="net.js"></script><script src="art.js"></script><script src="sound.js"></script><script src="game.js"></script>
+</body></html>

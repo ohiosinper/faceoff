@@ -1,0 +1,34 @@
+# FACEOFF
+
+A 1v1 shooting game for phone and computer. Make a room, send the link to a friend, and fight for 120 seconds. No login needed.
+
+**Play:** https://shadmanislam1310-hash.github.io/faceoff/
+
+## How it works
+
+- Each player has 100 HP. A knockout wins. Otherwise, whoever has more HP after 120 seconds wins.
+- Fighters: Zahi Boss, Mahi Boss, NPC Kutta, Bhitu Bilai. They differ only in looks.
+- Guns: Desert Eagle, Sniper, AK-47, Double Revolver.
+- Damage is highest on the head, then chest, belly, legs and feet.
+
+## Controls
+
+| | Phone | Computer |
+|---|---|---|
+| Move | Left stick | A / D |
+| Run | Push the left stick all the way | Hold Shift |
+| Jump | Jump, or left stick up | W or Space |
+| Squat | Squat, or left stick down | S |
+| Hide behind cover | Hide | E |
+| Aim and fire | Right stick, push to the edge to fire | Mouse, left click |
+| Scope | Scope | Right click or Q |
+| Reload | Reload | R |
+
+## Files
+
+- `game.js`: rules, arena, physics, bot, match flow. Gun stats are in the `GUNS` list at the top.
+- `art.js`: characters, guns and scenery.
+- `sound.js`: sound effects.
+- `net.js`: online rooms. The two browsers connect directly, using [PeerJS](https://peerjs.com) (`peerjs.min.js`, MIT licence).
+
+There is no build step. Each player's browser reports its own hits, so this is a game for friends, not a cheat-proof one.
