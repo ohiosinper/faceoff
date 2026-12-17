@@ -14,7 +14,7 @@ const Snd = (() => {
   }
   // Bangla voice lines. One recording per line; each fighter plays it at their own pitch.
   const raw = {}, voices = {}, PITCH = { zahi: .78, mahi: .87, kutta: .7, bilai: 1.28 }, talking = {};
-  for (const n of ['win', 'hit1', 'hit2', 'hit3', 't1', 't2', 't3', 't4']) fetch('voice/' + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (b) { raw[n] = b; if (ac) decode(); } }).catch(() => {});
+  for (const n of ['win', 'hit1', 'hit2', 'hit3', 't1', 't2', 't3', 't4']) fetch('voice/' + n + '.mp3?v=7').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (b) { raw[n] = b; if (ac) decode(); } }).catch(() => {});
   function decode() { for (const n in raw) { const b = raw[n]; delete raw[n]; ac.decodeAudioData(b, a => { voices[n] = a; }, () => {}); } }
   function voice(n, who, v = 1, dly = 0) {
     if (!ok() || !voices[n]) return false;

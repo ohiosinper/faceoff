@@ -17,7 +17,7 @@ const gunById = id => GUNS.find(g => g.id === id) || GUNS[0];
 const ZONES = [['HEADSHOT', .7, 2], ['Chest', .45, 1], ['Belly', .32, .8], ['Legs', .1, .55], ['Foot', -1, .4]];
 
 // what they shout; the recordings are voice/<key>.mp3
-const LINES = [['win', 'Dure giye mor!'], ['hit1', 'Ne, mair kha!'], ['hit2', 'Ne, guli kha!'], ['hit3', 'Shahosh thakle shamne ay!'], ['t1', 'Kothay lukay asos?'], ['t2', 'Eidik ay!'], ['t3', 'Shahosh thakle shamne ash!'], ['t4', 'Ekebare bhore dibo!']];
+const LINES = [['win', 'Bongoboltu more nai!'], ['hit1', 'Ne, mair kha!'], ['hit2', 'Ne, guli kha!'], ['hit3', 'Shahosh thakle shamne ay!'], ['t1', 'Kothay lukay asos?'], ['t2', 'Eidik ay!'], ['t3', 'Shahosh thakle shamne ash!'], ['t4', 'Ekebare bhore dibo!']];
 function speak(F, i) {
   const L = LINES[i]; if (!L) return; F.say = L[1]; F.sayT = now() + 2000; Snd.voice(L[0], F.ch.id, F === G.me ? 1 : .9);
   if (F === G.me) F.vo = [(F.vo ? F.vo[0] : 0) + 1, i];
