@@ -557,6 +557,7 @@ function show(s) { G.scr = s; for (const id of ['home', 'prep', 'end']) $(id).hi
 function note(m) { $('homeNote').textContent = m; $('homeNote').hidden = !m; }
 function status() {
   if (G.scr === 'end') { $('again').textContent = G.mode === 'net' ? 'Rematch' : 'Play again'; return; }
+  if (G.scr === 'home') markCount();
   if (G.scr !== 'prep') return; lobby();
   const b = $('ready'), n = G.m + 1; b.textContent = G.mode === 'bot' ? 'Start' : G.rd ? 'Not ready' : 'Ready'; b.disabled = false; let m = '';
   if (G.mode === 'bot') m = G.np === 2 ? 'Pick your fighter and gun, then start.' : 'You against ' + (G.np - 1) + ' bots. They fight each other too.';
@@ -571,10 +572,12 @@ function status() {
   $('status').textContent = m;
 }
 function peerName(o) { return cleanName(o.presence.nm) || charById(o.presence.ch).name; }
+// the player count can be picked on the first screen and changed later in the room
+function markCount() { for (const b of document.querySelectorAll('.count button')) b.setAttribute('aria-pressed', +b.dataset.n === G.np); $('create').textContent = `Create a ${G.np}-player room`; }
 // how many players, and who is here
 function lobby() {
   const guest = G.mode === 'net' && G.role === 'g';
-  for (const b of $('count').children) { b.setAttribute('aria-pressed', +b.dataset.n === G.np); b.disabled = guest; }
+  markCount(); for (const b of $('count').children) b.disabled = guest;
   $('countNote').textContent = guest ? 'The room maker chooses this.' : G.np === 2 ? 'One against one.' : 'Everyone for themselves. Last one standing wins.';
   const ul = $('who'); ul.hidden = G.mode !== 'net'; if (ul.hidden) return;
   const rows = [[G.name ? G.name + ' (you)' : 'You', !!G.rd], ...Net.list.map(o => [peerName(o), o.presence.rd === G.m + 1])], key = JSON.stringify([rows, G.np]); if (ul.dataset.k === key) return; ul.dataset.k = key;
@@ -612,7 +615,7 @@ $('solo').onclick = () => { G.mode = 'bot'; G.role = 'h'; G.ph = 'lobby'; $('pre
 $('ready').onclick = () => { Snd.play('ready'); if (G.mode === 'bot') return startMatch(G.m + 1, MATCH + COUNT); G.rd = G.rd ? 0 : G.m + 1; publish(); tryStart(); status(); };
 $('leave').onclick = $('quit').onclick = leave;
 $('again').onclick = () => { G.ph = 'lobby'; G.rd = 0; G.res = null; G.me = null; G.all = []; show('prep'); publish(); readPeers(); };
-for (const b of $('count').children) b.onclick = () => { G.np = +b.dataset.n; G.rd = 0; Snd.play('click'); keep(); if (G.mode === 'net') { Net.list = Net.list.slice(0, G.np - 1); publish(); readPeers(); } status(); };
+for (const b of document.querySelectorAll('.count button')) b.onclick = () => { G.np = +b.dataset.n; G.rd = 0; Snd.play('click'); keep(); if (G.mode === 'net') { Net.list = Net.list.slice(0, G.np - 1); publish(); readPeers(); } markCount(); status(); };
 $('copy').onclick = async () => { const l = $('link'); try { await navigator.clipboard.writeText(l.value); $('copy').textContent = 'Copied'; } catch (e) { l.focus(); l.select(); $('copy').textContent = 'Press and hold to copy'; } setTimeout(() => $('copy').textContent = 'Copy link', 2200); };
 $('share').hidden = !navigator.share;
 $('share').onclick = () => navigator.share({ title: 'FACEOFF', text: 'Fight me in FACEOFF. Room code ' + G.code.toUpperCase(), url: $('link').value }).catch(() => {});
@@ -624,6 +627,6 @@ function route() { const m = /^#room-([a-z0-9]{4,8})$/i.exec(location.hash) || /
 addEventListener('hashchange', route);
 setInterval(() => { if (G.mode === 'net' && (G.scr === 'prep' || G.scr === 'end')) { readPeers(); status(); } }, 1000);
 picks(); if (document.fonts && document.fonts.load) document.fonts.load('20px "Lilita One"').catch(() => {});
-show('home'); route(); connect(); frame();
+show('home'); markCount(); route(); connect(); frame();
 if (location.hostname === 'localhost') window.__bs = { foe: () => G.all.find(f => f !== G.me), hp, G, view, map, inpt, Net, wallHit };
 }
