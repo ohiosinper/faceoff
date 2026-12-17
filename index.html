@@ -2,9 +2,9 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>FACEOFF</title>
-<meta name="description" content="A free 1v1 shooting game. Make a room, send the link, pick a fighter and a gun, and hide behind cover for 120 seconds.">
+<meta name="description" content="A free shooting game for 2 to 4 players. Make a room, send the link, pick a fighter and a gun, and hide behind cover for 120 seconds.">
 <meta property="og:title" content="FACEOFF">
-<meta property="og:description" content="1v1 shooting game. Open the link and play, no login.">
+<meta property="og:description" content="Shooting game for 2 to 4 players. Open the link and play, no login.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700&family=Lilita+One&display=swap">
 <style>
 :root{color-scheme:light;--ink:#1d1433;--sky:#1fb5d8;--sun:#ffc928;--red:#ff4f5e;--paper:#fffaf0}
@@ -36,7 +36,7 @@ button.red{background:var(--red);color:#fff}button.plain{background:#fff}
 </style>
 <div id="tools"><button id="full" type="button">Full screen</button><button id="mute" type="button">Sound on</button></div>
 <main id="home" class="screen">
-  <header style="padding-top:52px"><h1>FACEOFF</h1><p>One friend. 100 HP each. 120 seconds.</p></header>
+  <header style="padding-top:52px"><h1>FACEOFF</h1><p>2 to 4 players. 100 HP each. 120 seconds.</p></header>
   <div class="menu">
     <button id="create" class="red" type="button">Create a room</button>
     <form class="join" id="joinForm"><input id="code" maxlength="8" placeholder="Room code" aria-label="Room code" autocomplete="off" autocapitalize="characters"><button>Join</button></form>
@@ -52,6 +52,8 @@ button.red{background:var(--red);color:#fff}button.plain{background:#fff}
 #prep h2{font-size:34px;margin-top:52px}#prep h3{font-size:22px;margin-bottom:10px}
 #roomBox{background:var(--sun);border:3px solid var(--ink);border-radius:16px;padding:14px;display:grid;gap:10px}
 #roomBox b.num{font-size:38px;letter-spacing:.06em}
+#count{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}#count button{background:#fff;font-size:18px;padding:8px 4px}#count button[aria-pressed=true]{background:var(--ink);color:#fff;opacity:1;transform:translateY(4px);box-shadow:0 1px 0 var(--ink),0 0 0 4px #fff}
+#countNote{font-weight:700;margin-top:12px}#who{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}#who li{background:#fff;border:3px solid var(--ink);border-radius:12px;padding:4px 12px;font-weight:700}#who .ok{background:#9be33f}#who .empty{background:none;border-style:dashed}
 #myName{width:100%;max-width:420px;font:700 20px "Baloo 2",sans-serif;border:3px solid var(--ink);border-radius:14px;padding:8px 14px;min-height:50px;background:#fff;color:var(--ink);user-select:text;-webkit-user-select:text}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 #link{flex:1 1 220px;font:500 15px "Baloo 2",sans-serif;padding:10px;border:3px solid var(--ink);border-radius:12px;background:#fff;color:var(--ink);user-select:text;-webkit-user-select:text}
@@ -74,9 +76,10 @@ details ul{margin:6px 0 0;padding-left:20px}
   <div id="roomBox">
     <div class="row"><span>Room code</span><b class="num" id="roomCode"></b></div>
     <div class="row"><input id="link" readonly aria-label="Invite link"><button id="copy" type="button">Copy link</button></div>
-    <p>Send this link to your friend. Then come back to this screen and wait for them.</p>
+    <p>Send this link to everyone who is playing. Then come back to this screen and wait for them.</p>
     <button id="share" type="button" class="plain">Share link</button>
   </div>
+  <div><h3 id="countTitle">How many players?</h3><div id="count" role="group" aria-labelledby="countTitle"><button type="button" data-n="2">2 players</button><button type="button" data-n="3">3 players</button><button type="button" data-n="4">4 players</button></div><p id="countNote"></p><ul id="who"></ul></div>
   <div id="nameBox"><h3><label for="myName">Your name</label></h3><input id="myName" maxlength="14" placeholder="Type a name" autocomplete="nickname" autocapitalize="words" spellcheck="false"></div>
   <div><h3>Choose your fighter</h3><div class="pick" id="chars"></div></div>
   <div><h3>Choose your gun for this match</h3><div class="pick" id="guns"></div></div>
@@ -95,12 +98,12 @@ details ul{margin:6px 0 0;padding-left:20px}
 <section id="end" class="screen" hidden><div><h2 id="endTitle"></h2><p id="endWhy" style="font-size:20px;font-weight:700"></p></div>
 <div class="foot"><p id="endHp" class="num"></p><div class="row" style="justify-content:center"><button id="again" class="red" type="button">Play again</button><button id="quit" class="plain" type="button">Leave</button></div></div></section>
 
-<script src="peerjs.min.js"></script><script src="net.js?v=9"></script><script src="art.js?v=9"></script><script src="sound.js?v=9"></script><script src="game.js?v=9"></script>
+<script src="peerjs.min.js"></script><script src="net.js?v=11"></script><script src="art.js?v=11"></script><script src="sound.js?v=11"></script><script src="game.js?v=11"></script>
 <script>
 // Phones keep old copies of the page. Ask for the current version number and reload once if this copy is behind.
 // When releasing: raise the number here, in version.txt and in the ?v= of the scripts above.
 {
-  const V = '9', tag = document.getElementById('ver'); tag.textContent = 'Version ' + V;
+  const V = '11', tag = document.getElementById('ver'); tag.textContent = 'Version ' + V;
   const check = async () => {
     if (document.getElementById('home').hidden && document.getElementById('prep').hidden) return;
     try {

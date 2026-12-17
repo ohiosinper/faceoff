@@ -26,7 +26,7 @@ function pickLine(F, from, n) { let i; do i = from + Math.floor(Math.random() * 
 function taunt(F) { if (G.ph !== 'play' || F.dead || now() < (F.tauntAt || 0)) return; F.tauntAt = now() + 2300; F.talkAt = now() + 2300; speak(F, pickLine(F, 4, 5)); }
 
 // ---------- arena (mirrored left and right) ----------
-const map = { W: 2600, GY: 1000, plats: [], solids: [] };
+const map = { W: 3400, GY: 1000, plats: [], solids: [] };
 {
   const G = map.GY, both = (x, f) => { f(x, 0); f(x, 1); };
   const plat = (x, y, w) => both(x, (x, m) => map.plats.push({ x: m ? map.W - x - w : x, y, w, h: 18 }));
@@ -34,8 +34,9 @@ const map = { W: 2600, GY: 1000, plats: [], solids: [] };
   sol(-60, G, 250, 100, 'block'); sol(110, G - 100, 60, 58, 'crate');
   sol(440, G, 62, 58, 'crate'); sol(760, G, 80, 58, 'barrel'); sol(1040, G, 96, 56, 'bags');
   plat(290, 800, 300); plat(690, 640, 270); sol(800, 640, 60, 58, 'crate'); sol(400, 800, 90, 56, 'bags');
-  map.plats.push({ x: 1080, y: 800, w: 440, h: 18 }, { x: 1170, y: 600, w: 260, h: 18 });
-  map.solids.push({ x: 1268, y: 742, w: 64, h: 58, t: 'crate', cover: true }, { x: 1260, y: 942, w: 80, h: 58, t: 'barrel', cover: true });
+  plat(1080, 720, 280); sol(1190, 720, 62, 58, 'crate'); sol(1330, G, 80, 58, 'barrel');
+  map.plats.push({ x: 1480, y: 800, w: 440, h: 18 }, { x: 1570, y: 600, w: 260, h: 18 });
+  map.solids.push({ x: 1668, y: 742, w: 64, h: 58, t: 'crate', cover: true }, { x: 1660, y: 942, w: 80, h: 58, t: 'barrel', cover: true });
 }
 
 // ---------- state ----------
@@ -43,14 +44,22 @@ const save = (() => { try { return JSON.parse(localStorage.getItem('bs-pick')) |
 // names come from other players too: plain text, no hidden characters, 14 letters at most
 const cleanName = v => typeof v === 'string' ? Array.from(v.replace(/(?![\u200c\u200d])[\p{Cc}\p{Cf}\p{Co}\p{Cs}]/gu, '').replace(/\s+/g, ' ').trim()).slice(0, 14).join('') : '';
 const nameOf = F => F.nm || F.ch.name;
-const G = { name: cleanName(save.name), scr: 'home', mode: 'bot', role: 'h', code: '', ch: charById(save.ch).id, gun: gunById(save.gun).id, rd: 0, m: 0, ph: 'lobby', end: 0, res: null, me: null, opp: null, bullets: [], parts: [], floats: [], shake: 0, hurt: 0, hurtDir: 0, mark: 0, koAt: 0, lastBeep: 99, msg: '', msgT: 0 };
-const view = { x: 1300, y: 800, s: 1, W: 0, H: 0, rot: false, dpr: 1 };
+const G = { name: cleanName(save.name), scr: 'home', mode: 'bot', role: 'h', code: '', ch: charById(save.ch).id, gun: gunById(save.gun).id, rd: 0, m: 0, ph: 'lobby', end: 0, res: null, np: [2, 3, 4].includes(save.np) ? save.np : 2, me: null, all: [], bullets: [], parts: [], floats: [], shake: 0, hurt: 0, hurtDir: 0, mark: 0, koAt: 0, lastBeep: 99, msg: '', msgT: 0 };
+const view = { x: 1700, y: 800, s: 1, W: 0, H: 0, rot: false, dpr: 1 };
 const inpt = { keys: {}, mx: 0, my: 0, down: false, right: false, scope: false, touch: matchMedia('(pointer:coarse)').matches, joy: null, aim: null, jump: false, hide: false, reload: false, btn: {} };
 
-function fighter(ch, gun, side) {
-  return { ch: charById(ch), gun: gunById(gun), x: side ? map.W - 60 : 60, y: map.GY - 100, vx: 0, vy: 0, f: side ? -1 : 1, a: side ? Math.PI : 0, k: 0, cr: false, gnd: true, ammo: gunById(gun).mag, cool: 0, rel: 0, dd: 0, hits: [], shots: [], sid: 0, hid: 0, ph: 0, hurt: 0, flash: 0, recoil: 0, bloom: 0, scope: false, dead: 0, hand: 0, peek: 0, hideTo: null, drop: 0, run: 0, seenS: 0, seenH: 0, net: null };
+function fighter(id, ch, gun, nm, spot) {
+  const [x, y, f] = SPOTS[spot], w = gunById(gun);
+  return { id, nm, ch: charById(ch), gun: w, x, y, vx: 0, vy: 0, f, a: f > 0 ? 0 : Math.PI, k: 0, cr: false, gnd: true, ammo: w.mag, cool: 0, rel: 0, dm: {}, hits: [], shots: [], sid: 0, hid: 0, ph: 0, hurt: 0, flash: 0, recoil: 0, bloom: 0, scope: false, dead: 0, out: false, goneAt: 0, hand: 0, peek: 0, hideTo: null, drop: 0, run: 0, seenS: 0, seenH: 0, net: null };
 }
-const hp = F => Math.max(0, 100 - (F === G.me ? G.opp : G.me).dd);
+// every fighter keeps a record of the damage they dealt to each other fighter (dm); HP follows from those
+const hp = F => { let d = 0; for (const A of G.all) if (A !== F) d += A.dm[F.id] || 0; return Math.max(0, 100 - d); };
+const alive = F => !F.dead && !F.out;
+const foes = F => G.all.filter(A => A !== F && alive(A));
+const nearest = F => { let b = null, d = 1e9; for (const A of foes(F)) { const q = Math.hypot(A.x - F.x, (A.y - F.y) * 1.5); if (q < d) { d = q; b = A; } } return b; };
+// the living enemy closest to where F is aiming: [fighter, angle off, distance]
+function aimedAt(F, a) { let r = null; const [sx, sy] = shoulder(F); for (const A of foes(F)) { const dx = A.x - sx, dy = A.y - tall(A) * .62 - sy, t = Math.atan2(dy, dx) - a, o = Math.atan2(Math.sin(t), Math.cos(t)); if (!r || Math.abs(o) < Math.abs(r[1])) r = [A, o, Math.hypot(dx, dy)]; } return r; }
+const SPOTS = [[60, 900, 1], [map.W - 60, 900, -1], [map.W / 2, 600, 1], [745, 640, 1], [map.W - 745, 640, -1]], TINT = ['#ff8a94', '#ffd23f', '#8fe0ff'];
 const tall = F => 96 - 42 * F.k;
 const shoulder = F => [F.x, F.y - 66 + 30 * F.k];
 
@@ -69,7 +78,7 @@ function step(F, i, dt, enemy) {
   const g = F.gun;
   if (F.hideTo != null) {
     if (Math.abs(i.mx) > .3 || i.jump) F.hideTo = null;
-    else { const d = F.hideTo - F.x; if (Math.abs(d) < 7) { F.x = F.hideTo; F.hideTo = null; F.cr = true; F.f = enemy.x > F.x ? 1 : -1; if (F === G.me) Snd.play('cover', .8); } else { i.mx = Math.sign(d); i.run = true; if (F.block && F.gnd) i.jump = true; } }
+    else { const d = F.hideTo - F.x; if (Math.abs(d) < 7) { F.x = F.hideTo; F.hideTo = null; F.cr = true; F.f = (enemy ? enemy.x > F.x : F.f > 0) ? 1 : -1; if (F === G.me) Snd.play('cover', .8); } else { i.mx = Math.sign(d); i.run = true; if (F.block && F.gnd) i.jump = true; } }
   }
   F.peek = i.fire ? .4 : Math.max(0, F.peek - dt);
   const running = i.run && Math.abs(i.mx) > .3;
@@ -127,7 +136,7 @@ function stride(F, dt) {
   if (F.gnd && sp > 30 && Math.floor(old / Math.PI) !== Math.floor(F.ph / Math.PI)) Snd.play('step', F === G.me ? (F.cr ? .4 : 1) : vol(F.x) * .8);
   F.recoil = Math.max(0, F.recoil - dt * 7); F.flash = Math.max(0, F.flash - dt * 14); F.hurt = Math.max(0, F.hurt - dt * 3.2);
 }
-const vol = x => clamp(1 - Math.abs(x - G.me.x) / 2600, .2, 1);
+const vol = x => clamp(1 - Math.abs(x - G.me.x) / 3000, .2, 1);
 
 // ---------- bullets ----------
 function shoot(F, x, y, a, real) {
@@ -153,9 +162,9 @@ function wallHit(x0, y0, x1, y1) {
 }
 function moveBullets(dt) {
   for (const b of G.bullets) {
-    const x1 = b.x + b.vx * dt, y1 = b.y + b.vy * dt, D = b.own === G.me ? G.opp : G.me;
-    const w = wallHit(b.x, b.y, x1, y1); let h = -1;
-    if (!D.dead) h = segBox(b.x, b.y, x1, y1, D.x - 17, D.y - tall(D), 34, tall(D));
+    const x1 = b.x + b.vx * dt, y1 = b.y + b.vy * dt;
+    const w = wallHit(b.x, b.y, x1, y1); let h = -1, D = null;
+    for (const T of G.all) if (T !== b.own && alive(T)) { const q = segBox(b.x, b.y, x1, y1, T.x - 17, T.y - tall(T), 34, tall(T)); if (q >= 0 && (h < 0 || q < h)) { h = q; D = T; } }
     b.px = b.x; b.py = b.y; b.life -= dt;
     if (h >= 0 && h <= w) {
       const hx = lerp(b.x, x1, h), hy = lerp(b.y, y1, h); b.life = 0;
@@ -163,7 +172,7 @@ function moveBullets(dt) {
         // take the height where the shot crosses the middle of the body
         const cx = Math.abs(b.vx) > 200 ? clamp(b.y + (D.x - b.x) * b.vy / b.vx, D.y - tall(D), D.y) : hy;
         const rel = (D.y - cx) / tall(D), zi = ZONES.findIndex(z => rel > z[1]), z = zi < 0 ? 4 : zi, dmg = Math.round(b.own.gun.dmg * ZONES[z][2]);
-        b.own.dd += dmg; b.own.hid++; b.own.hits.push([b.own.hid, z, dmg, Math.round(hx), Math.round(cx)]); if (b.own.hits.length > 6) b.own.hits.shift();
+        b.own.dm[D.id] = (b.own.dm[D.id] || 0) + dmg; b.own.hid++; b.own.hits.push([b.own.hid, z, dmg, Math.round(hx), Math.round(cx), D.id]); if (b.own.hits.length > 6) b.own.hits.shift();
         onHit(b.own, D, z, dmg, hx, cx);
       }
     } else if (w <= 1) {
@@ -175,15 +184,16 @@ function moveBullets(dt) {
   G.bullets = G.bullets.filter(b => b.life > 0 && b.x > -900 && b.x < map.W + 900 && b.y > -600);
 }
 function onHit(A, D, z, dmg, x, y) {
-  const head = z === 0, mine = A === G.me; D.hurt = 1;
+  const head = z === 0, mine = A === G.me, onMe = D === G.me; D.hurt = 1;
   if ((mine || G.mode === 'bot') && hp(D) > 0 && now() > (A.talkAt || 0)) { A.talkAt = now() + 3500; speak(A, pickLine(A, 1, 3)); }
   const dir = Math.sign(D.x - A.x) || 1;
   for (let i = 0; i < (head ? 22 : 12); i++) G.parts.push({ x, y, vx: dir * rnd(20, 330) + rnd(-90, 90), vy: rnd(-290, 70), g: 800, life: .6, max: .6, c: ['#ff4f5e', '#ff8a5c', '#ffd23f'][i % 3], r: rnd(2.5, 6) });
   G.parts.push({ t: 'ring', x, y, vx: 0, vy: 0, g: 0, life: .28, max: .28, c: '#fff', r: head ? 60 : 38 });
   // rapid hits on the same part add up in one label
-  const same = G.floats.find(f => f.mine === mine && f.z === z && f.life > .7), n = dmg + (same ? same.n : 0), f = same || {};
-  Object.assign(f, { x, y: y - 14, n, z, txt: (head ? 'HEADSHOT ' : ZONES[z][0] + ' ') + '-' + n, head, mine, life: 1.1 }); if (!same) G.floats.push(f);
+  const same = G.floats.find(f => f.mine === mine && f.who === D && f.z === z && f.life > .7), n = dmg + (same ? same.n : 0), f = same || {};
+  Object.assign(f, { x, y: y - 14, n, z, txt: (head ? 'HEADSHOT ' : ZONES[z][0] + ' ') + '-' + n, head, mine, who: D, life: 1.1 }); if (!same) G.floats.push(f);
   if (mine) { G.mark = 1; G.markHead = head; Snd.play('tick'); if (head) Snd.play('head'); Snd.play(D.ch.id, vol(D.x) * .7); }
+  else if (!onMe) Snd.play(D.ch.id, vol(D.x) * .4);
   else { G.hurt = 1; G.hurtDir = A.x < D.x ? -1 : 1; G.shake = Math.max(G.shake, head ? 22 : 13); Snd.play('hurt'); Snd.play(D.ch.id, .8); try { navigator.vibrate && navigator.vibrate(head ? 120 : 60); } catch (e) {} }
 }
 function dust(x, y, n) { for (let i = 0; i < n; i++) G.parts.push({ x: x + rnd(-10, 10), y: y - 2, vx: rnd(-90, 90), vy: rnd(-70, -10), g: 60, life: .4, max: .4, c: '#fff3d0', r: rnd(3, 7) }); }
@@ -251,8 +261,8 @@ function readInput() {
     if (inpt.aim) {
       const j = inpt.aim, dx = j.x - j.ox, dy = j.y - j.oy, d = Math.hypot(dx, dy);
       if (d > R * .2) {
-        let a = Math.atan2(dy, dx); const O = G.opp, [sx, sy] = shoulder(F), ta = Math.atan2(O.y - tall(O) * .62 - sy, O.x - sx), df = Math.atan2(Math.sin(ta - a), Math.cos(ta - a));
-        if (Math.abs(df) < .1 && !O.dead) a += df * .55; // a light helping hand for thumbs
+        let a = Math.atan2(dy, dx); const T = aimedAt(F, a);
+        if (T && Math.abs(T[1]) < .1) a += T[1] * .55; // a light helping hand for thumbs
         const cur = Math.atan2(Math.sin(a - F.a), Math.cos(a - F.a)); i.a = F.a + cur * (i.scope ? .25 : .6); i.fire = d > R * .72;
       }
     } else if (i.mx) i.a = Math.abs(Math.cos(F.a)) > 0 && Math.sign(Math.cos(F.a)) !== Math.sign(i.mx) && now() - (F.lastShot || 0) > 700 && !i.scope && F.hideTo == null ? (i.mx > 0 ? 0 : Math.PI) : i.a;
@@ -263,7 +273,7 @@ function readInput() {
   if (inpt.hide) {
     inpt.hide = false;
     if (F.hideTo != null) F.hideTo = null; else if (F.cr && nearCover(F)) F.cr = false;
-    else { const x = findCover(F, G.opp.x); if (x == null) say('No cover close by'); else F.hideTo = x; }
+    else { const E = nearest(F), x = findCover(F, E ? E.x : F.x + F.f * 500); if (x == null) say('No cover close by'); else F.hideTo = x; }
   }
   return i;
 }
@@ -272,7 +282,7 @@ function say(m) { G.msg = m; G.msgT = 1.6; }
 // ---------- practice bot ----------
 function botInput(B, P, dt) {
   const b = B.ai || (B.ai = { mode: 'move', t: 0, x: B.x - 300, err: .2, see: 0, up: false });
-  const i = { mx: 0, run: true, jump: false, fire: false, scope: false, reload: false, a: B.a }; b.t -= dt;
+  const i = { mx: 0, run: true, jump: false, fire: false, scope: false, reload: false, a: B.a }; b.t -= dt; if (!P) return i;
   const sy = B.y - 66, ty = P.y - tall(P) * .6, d = Math.abs(P.x - B.x), los = wallHit(B.x, sy, P.x, ty) > 1 && !P.dead;
   b.see = los ? b.see + dt : 0;
   if (b.mode === 'move') {
@@ -283,7 +293,7 @@ function botInput(B, P, dt) {
     b.sw -= dt; if (b.sw < 0) { b.up = !b.up; b.sw = b.up ? rnd(1, 2) : rnd(.7, 1.8); B.cr = !b.up; }
     if (b.t < 0) { const c = map.solids.filter(s => s.cover && s.y + s.h === map.GY && Math.abs(s.x - B.x) > 60 && Math.abs(s.x - P.x) > 230 && Math.abs(s.x - P.x) < 1000); const s = c[Math.floor(Math.random() * c.length)]; if (s) { b.x = P.x > s.x ? s.x - 18 : s.x + s.w + 18; b.mode = 'move'; b.t = 0; B.cr = false; } else b.t = 2; }
   }
-  b.err = lerp(b.err, los ? .075 : .22, dt * .8); if (Math.random() < dt * 3) b.w = rnd(-1, 1);
+  b.err = lerp(b.err, (los ? .075 : .22) * (G.all.length > 2 ? 2 : 1), dt * .8); if (Math.random() < dt * 3) b.w = rnd(-1, 1);
   if (Math.random() < dt / 11) taunt(B);
   const ta = Math.atan2(ty - sy, P.x - B.x) + (b.w || 0) * b.err, df = Math.atan2(Math.sin(ta - B.a), Math.cos(ta - B.a)); i.a = B.a + clamp(df, -5 * dt, 5 * dt);
   i.fire = b.see > .75 && d < 1200 && Math.abs(df) < .08 && (b.mode === 'move' ? Math.random() < .3 : b.up) && B.k < .3;
@@ -292,54 +302,66 @@ function botInput(B, P, dt) {
 }
 
 // ---------- live rooms: everything travels as presence, so anyone invited can play ----------
-const Net = { room: null, tried: false, opp: null, gone: 0, peers: [], last: 0 };
+const Net = { room: null, tried: false, list: [], peers: [], last: 0 };
 const num = (v, d, a, b) => typeof v === 'number' && isFinite(v) ? clamp(v, a, b) : d;
 async function connect() {
   let r = null; try { r = window.FaceoffRoom || null; } catch (e) {}
   Net.room = r; Net.tried = true;
-  if (r) { r.onPeers(c => { Net.peers = c.peers; readPeers(); }, () => { Net.room = null; Net.opp = null; status(); }); publish(); }
+  if (r) { r.onPeers(c => { Net.peers = c.peers; readPeers(); }, () => { Net.room = null; Net.list = []; status(); }); publish(); }
   else if (G.scr === 'home') note('Online rooms could not load. Check your connection and reload. Practice still works.');
   status();
 }
 function publish(full) {
   if (!Net.room || G.mode !== 'net') return;
-  const p = { v: 1, rm: G.code, role: G.role, g: G.role === 'h' && Net.opp ? Net.opp.peer : null, nm: G.name, ch: G.ch, gun: G.gun, rd: G.rd, m: G.m, ph: G.ph, t: +((G.end - now()) / 1000).toFixed(2), res: G.role === 'h' && G.res ? G.res.net : null };
-  if (full && G.me) { const F = G.me; p.s = [+F.x.toFixed(1), +F.y.toFixed(1), Math.round(F.vx), Math.round(F.vy), +F.a.toFixed(3), +F.k.toFixed(2), F.gnd ? 1 : 0, F.scope ? 1 : 0, F.rel > 0 ? 1 : 0]; p.dd = F.dd; p.sh = F.shots; p.ht = F.hits; p.vo = F.vo || null; }
-  else { p.s = null; p.vo = null; p.sh = null; p.ht = null; p.dd = G.me ? G.me.dd : 0; }
+  const p = { v: 1, rm: G.code, role: G.role, g: G.role === 'h' ? Net.list.map(o => o.peer) : null, np: G.np, ro: G.ph === 'play' ? G.ro : null, nm: G.name, ch: G.ch, gun: G.gun, rd: G.rd, m: G.m, ph: G.ph, t: +((G.end - now()) / 1000).toFixed(2), res: G.res ? G.res.net : null };
+  if (full && G.me) { const F = G.me; p.s = [+F.x.toFixed(1), +F.y.toFixed(1), Math.round(F.vx), Math.round(F.vy), +F.a.toFixed(3), +F.k.toFixed(2), F.gnd ? 1 : 0, F.scope ? 1 : 0, F.rel > 0 ? 1 : 0]; p.dm = F.dm; p.sh = F.shots; p.ht = F.hits; p.vo = F.vo || null; }
+  else { p.s = null; p.vo = null; p.sh = null; p.ht = null; p.dm = G.me ? G.me.dm : null; }
   Net.room.presence(p).catch(() => {});
 }
 // If the room maker's tab was lost and both players arrived by link, one of them takes over as host.
 function sortRoles() {
   if (G.scr !== 'prep' || G.ph !== 'lobby') { Net.same = 0; return; }
-  const me = Net.peers.find(p => p.sameTab), ps = Net.peers.filter(p => !p.sameTab && p.presence && p.presence.v === 1 && p.presence.rm === G.code);
-  if (!me || !ps.length || ps.some(p => p.presence.role !== G.role)) { Net.same = 0; return; }
+  const me = Net.peers.find(p => p.sameTab), ps = Net.peers.filter(p => !p.sameTab && p.presence && p.presence.v === 1 && p.presence.rm === G.code), hosts = ps.filter(p => p.presence.role === 'h');
+  // no host and several guests: the first one takes over. Two hosts: the first one stays.
+  const clash = G.role === 'h' ? hosts.length : ps.length && !hosts.length; if (!me || !clash) { Net.same = 0; return; }
   if (!Net.same) { Net.same = now(); return; } if (now() - Net.same < 2500) return;
-  const r = ps.every(p => me.peer < p.peer) ? 'h' : 'g'; Net.same = 0; if (r === G.role) return;
-  G.role = r; G.rd = 0; Net.opp = null; try { r === 'h' ? sessionStorage.setItem('bs-host', G.code) : sessionStorage.removeItem('bs-host'); } catch (e) {} publish();
+  const r = (G.role === 'h' ? hosts : ps).every(p => me.peer < p.peer) ? 'h' : 'g'; Net.same = 0; if (r === G.role) return;
+  G.role = r; G.rd = 0; Net.list = []; try { r === 'h' ? sessionStorage.setItem('bs-host', G.code) : sessionStorage.removeItem('bs-host'); } catch (e) {} publish();
 }
 function readPeers() {
   if (G.mode !== 'net' || !G.code) return;
-  sortRoles(); const me = Net.peers.find(p => p.sameTab), all = Net.peers.filter(p => !p.sameTab && p.presence && p.presence.v === 1 && p.presence.rm === G.code && p.presence.role === (G.role === 'h' ? 'g' : 'h'));
-  const old = Net.opp; let o = all.find(p => old && p.peer === old.peer) || all[0] || null; Net.full = false;
-  if (o && G.role === 'g' && o.presence.g && me && o.presence.g !== me.peer) { Net.full = true; o = null; }
-  if (o) { Net.opp = o; Net.gone = 0; if (!old || old.peer !== o.peer) { publish(); if (G.scr === 'prep') Snd.play('beep', .6); } hear(o.presence); }
-  else if (old && !Net.gone) Net.gone = now();
+  sortRoles(); const me = Net.peers.find(p => p.sameTab); if (!me) return; Net.id = me.peer;
+  const here = Net.peers.filter(p => !p.sameTab && p.presence && p.presence.v === 1 && p.presence.rm === G.code), old = Net.list.map(p => p.peer); let list; Net.full = false;
+  if (G.ph === 'play') list = here.filter(p => G.ro.some(r => r[0] === p.peer));
+  else if (G.role === 'h') { const gs = here.filter(p => p.presence.role === 'g'); list = [...old.map(id => gs.find(p => p.peer === id)).filter(Boolean), ...gs.filter(p => !old.includes(p.peer))].slice(0, G.np - 1); }
+  else {
+    const h = here.filter(p => p.presence.role === 'h').sort((a, b) => a.peer < b.peer ? -1 : 1)[0]; list = [];
+    if (h) { const q = Array.isArray(h.presence.g) ? h.presence.g : []; if ([2, 3, 4].includes(h.presence.np)) G.np = h.presence.np; Net.full = !q.includes(me.peer) && q.length >= G.np - 1; if (!Net.full) list = [h, ...here.filter(p => p !== h && q.includes(p.peer))]; }
+  }
+  Net.list = list; const ids = list.map(p => p.peer);
+  if (ids.join() !== old.join()) { if (ids.some(i => !old.includes(i)) && G.scr === 'prep') Snd.play('beep', .6); publish(); }
+  for (const o of list) hear(o);
+  if (G.role === 'h') tryStart();
   status();
 }
-function hear(p) {
-  if (G.role === 'g') {
-    const m = num(p.m, 0, 0, 1e6), t = num(p.t, 0, -5, MATCH + COUNT);
-    if (p.ph === 'play' && m > G.m && G.rd === m) startMatch(m, t);
-    else if (p.ph === 'play' && m === G.m && G.ph === 'play') { const e = now() + t * 1000; if (Math.abs(e - G.end) > 600) G.end = e; }
-    else if (p.ph === 'over' && m === G.m && G.ph === 'play' && Array.isArray(p.res)) { const [w, h, gg, why] = p.res; finish(w === 'd' ? 'draw' : w === 'g' ? 'me' : 'opp', num(gg, 0, 0, 100), num(h, 0, 0, 100), why === 'ko' ? 'ko' : 'time'); }
+// who decides the clock and the result: the first player on the list who is still here
+const judge = () => (G.ro.find(r => { const F = G.all.find(f => f.id === r[0]); return F && !F.out; }) || [])[0];
+function hear(o) {
+  const p = o.presence, m = num(p.m, 0, 0, 1e6), t = num(p.t, 0, -5, MATCH + COUNT);
+  if (G.role === 'g' && p.role === 'h') {
+    if (p.ph === 'play' && m > G.m && G.rd === m && Array.isArray(p.ro) && p.ro.length > 1 && p.ro.length < 5 && p.ro.every(r => Array.isArray(r) && typeof r[0] === 'string') && p.ro.some(r => r[0] === Net.id)) startMatch(m, t, p.ro);
     else if (p.ph === 'lobby' && m > G.m) { G.m = m; G.rd = 0; }
-  } else if (G.ph !== 'play') tryStart();
-  const O = G.opp; if (!O || p.m !== G.m || G.ph === 'lobby') return;
-  O.dd = Math.max(O.dd, num(p.dd, 0, 0, 9999));
+  }
+  if (p.m !== G.m || G.ph === 'lobby') return; const O = G.all.find(f => f.id === o.peer); if (!O) return; O.goneAt = 0;
+  if (p.dm && typeof p.dm === 'object') for (const f of G.all) if (f !== O) O.dm[f.id] = Math.max(O.dm[f.id] || 0, num(p.dm[f.id], 0, 0, 9999));
+  if (G.ph === 'play' && judge() === o.peer) {
+    if (p.ph === 'play') { const e = now() + t * 1000; if (Math.abs(e - G.end) > 600) G.end = e; }
+    else if (p.ph === 'over' && Array.isArray(p.res)) { const h = p.res[2] && typeof p.res[2] === 'object' ? p.res[2] : {}, left = {}; for (const f of G.all) left[f.id] = num(h[f.id], 0, 0, 100); finish(G.all.find(f => f.id === p.res[0]) || null, ['ko', 'time', 'left'].includes(p.res[1]) ? p.res[1] : 'time', left); }
+  }
   if (Array.isArray(p.s)) { const s = p.s; O.net = { x: num(s[0], O.x, 0, map.W), y: num(s[1], O.y, -500, map.GY), vx: num(s[2], 0, -600, 600), vy: num(s[3], 0, -1400, 1400), a: num(s[4], 0, -9999, 9999), k: num(s[5], 0, 0, 1), gnd: !!s[6], rel: !!s[8], at: now() }; }
   if (Array.isArray(p.vo) && num(p.vo[0], 0, 0, 1e9) > (O.seenV || 0)) { O.seenV = p.vo[0]; speak(O, Math.floor(num(p.vo[1], -1, -1, 8))); }
   if (Array.isArray(p.sh)) for (const s of p.sh.slice(-8)) if (Array.isArray(s) && num(s[0], 0, 0, 1e9) > O.seenS) { O.seenS = s[0]; O.hand ^= 1; shoot(O, num(s[1], O.x, 0, map.W), num(s[2], O.y, -500, 1100), num(s[3], 0, -9999, 9999), false); }
-  if (Array.isArray(p.ht)) for (const h of p.ht.slice(-6)) if (Array.isArray(h) && num(h[0], 0, 0, 1e9) > O.seenH) { O.seenH = h[0]; onHit(O, G.me, Math.floor(num(h[1], 1, 0, 4)), Math.round(num(h[2], 0, 0, 200)), G.me.x, G.me.y - tall(G.me) * [.85, .6, .4, .2, .05][Math.floor(num(h[1], 1, 0, 4))]); }
+  if (Array.isArray(p.ht)) for (const h of p.ht.slice(-6)) if (Array.isArray(h) && num(h[0], 0, 0, 1e9) > O.seenH) { O.seenH = h[0]; const D = G.all.find(f => f.id === h[5]), z = Math.floor(num(h[1], 1, 0, 4)); if (D && D !== O) onHit(O, D, z, Math.round(num(h[2], 0, 0, 200)), D.x, D.y - tall(D) * [.85, .6, .4, .2, .05][z]); }
 }
 function remote(O, dt) {
   const n = O.net; if (n) {
@@ -353,55 +375,66 @@ function remote(O, dt) {
 
 // ---------- match flow ----------
 function tryStart() {
-  const p = Net.opp && Net.opp.presence; if (G.role !== 'h' || !p || G.ph === 'play' || G.rd !== G.m + 1 || p.rd !== G.m + 1 || Net.gone) return;
-  startMatch(G.m + 1, MATCH + COUNT);
+  const n = G.m + 1; if (G.role !== 'h' || G.ph !== 'lobby' || G.rd !== n || Net.list.length !== G.np - 1 || Net.list.some(o => o.presence.rd !== n)) return;
+  startMatch(n, MATCH + COUNT, [[Net.id, G.ch, G.gun, G.name], ...Net.list.map(o => [o.peer, o.presence.ch, o.presence.gun, cleanName(o.presence.nm)])]);
 }
-function startMatch(m, t) {
-  const host = G.role === 'h', p = G.mode === 'net' && Net.opp ? Net.opp.presence : null;
-  let oc, og; if (p) { oc = p.ch; og = p.gun; } else { const r = CHARS.filter(c => c.id !== G.ch); oc = r[Math.floor(Math.random() * r.length)].id; og = GUNS[Math.floor(Math.random() * 4)].id; }
-  Object.assign(G, { m, ph: 'play', end: now() + t * 1000, res: null, bullets: [], parts: [], floats: [], shake: 0, hurt: 0, koAt: 0, lastBeep: 99, me: fighter(G.ch, G.gun, host ? 0 : 1), opp: fighter(oc, og, host ? 1 : 0) });
-  G.me.nm = G.name; G.opp.nm = p ? cleanName(p.nm) : '';
-  clearInput(); view.x = G.me.x; view.y = G.me.y - 100; show('game'); publish(true);
+function startMatch(m, t, ro) {
+  if (G.mode === 'bot') { const cs = CHARS.filter(c => c.id !== G.ch).sort(() => Math.random() - .5); ro = [['me', G.ch, G.gun, G.name]]; for (let i = 1; i < G.np; i++) ro.push(['bot' + i, cs[i - 1].id, GUNS[Math.floor(Math.random() * 4)].id, '']); }
+  const spots = ro.length === 4 ? [0, 1, 3, 4] : [0, 1, 2], all = ro.map((r, i) => fighter(r[0], r[1], r[2], cleanName(r[3]), spots[i])), me = all.find(f => f.id === (G.mode === 'bot' ? 'me' : Net.id));
+  all.filter(f => f !== me).forEach((f, i) => { f.tint = TINT[i]; });
+  Object.assign(G, { m, ph: 'play', ro, all, me, watch: null, end: now() + t * 1000, res: null, bullets: [], parts: [], floats: [], shake: 0, hurt: 0, koAt: 0, lastBeep: 99 });
+  clearInput(); view.x = me.x; view.y = me.y - 100; show('game'); publish(true);
 }
-function finish(w, mine, theirs, why) {
+function finish(win, why, left) {
   if (G.ph !== 'play') return; G.ph = 'over'; G.rd = 0;
-  G.res = { w, mine, theirs, why, net: [w === 'draw' ? 'd' : w === 'me' ? 'h' : 'g', mine, theirs, why] }; G.koAt = now();
-  if (why === 'ko') { G.shake = 16; if (w !== 'me' && !G.me.dead) G.me.dead = .01; if (w !== 'opp' && !G.opp.dead) G.opp.dead = .01; }
+  if (!left) { left = {}; for (const f of G.all) left[f.id] = f.out ? 0 : hp(f); }
+  G.res = { win, why, hp: left, net: [win ? win.id : null, why, left] }; G.koAt = now();
+  if (why === 'ko') { G.shake = 16; for (const f of G.all) if (f !== win && !f.dead) f.dead = .01; }
   publish(true); setTimeout(() => { if (G.ph === 'over' && G.scr === 'game') showEnd(); }, why === 'ko' ? 2100 : 900);
 }
 function showEnd() {
-  const r = G.res, win = r.w === 'me'; show('end'); G.conf = []; G.endAt = now();
-  $('endTitle').textContent = r.w === 'draw' ? 'It’s a draw' : nameOf(win ? G.me : G.opp) + ' wins!';
-  $('endWhy').textContent = r.why === 'left' ? 'Your friend left the match.' : r.why === 'ko' ? (win ? 'Knockout. You took them down.' : r.w === 'draw' ? 'You knocked each other out.' : 'You were knocked out.') : r.w === 'draw' ? 'Time up with equal HP.' : win ? 'Time up. You had more HP left.' : 'Time up. You had less HP left.';
-  $('endHp').textContent = `${G.me.nm || 'You'} ${r.mine} HP, ${G.opp.nm || (G.mode === 'bot' ? 'bot' : 'friend')} ${r.theirs} HP`; Snd.play(r.w === 'opp' ? 'lose' : 'win'); if (r.w !== 'draw') Snd.voice('win', (win ? G.me : G.opp).ch.id, 1, 1.1);
+  const r = G.res, W = r.win, win = W === G.me, two = G.all.length === 2; show('end'); G.conf = []; G.endAt = now();
+  $('endTitle').textContent = W ? nameOf(W) + ' wins!' : 'It’s a draw';
+  $('endWhy').textContent = r.why === 'left' ? (two ? 'Your friend left the match.' : 'Everyone else left the match.') : r.why === 'ko' ? (win ? (two ? 'Knockout. You took them down.' : 'Last one standing.') : W ? 'You were knocked out.' : 'You knocked each other out.') : !W ? 'Time up with equal HP.' : win ? 'Time up. You had the most HP left.' : 'Time up. You had less HP left.';
+  $('endHp').textContent = G.all.slice().sort((a, b) => r.hp[b.id] - r.hp[a.id]).map(f => (f === G.me ? f.nm || 'You' : nameOf(f)) + ' ' + r.hp[f.id] + ' HP').join(', ');
+  Snd.play(W && !win ? 'lose' : 'win'); if (W) Snd.voice('win', W.ch.id, 1, 1.1);
 }
 function tick(dt) {
   if (G.scr !== 'game' || !G.me) return;
-  const left = (G.end - now()) / 1000, live = G.ph === 'play' && left <= MATCH, M = G.me, O = G.opp;
+  const left = (G.end - now()) / 1000, live = G.ph === 'play' && left <= MATCH, bots = G.mode === 'bot', M = G.me;
   if (G.ph === 'over' && G.res.why === 'ko') dt *= .35;
   if (G.ph === 'play') { const c = Math.ceil(left - MATCH); if (c !== G.lastBeep && c <= 3 && c >= 0) { Snd.play(c ? 'beep' : 'go'); G.lastBeep = c; } const s = Math.ceil(left); if (live && s <= 10 && s > 0 && s !== G.lastSec) { G.lastSec = s; Snd.play('beep', .6); } }
   const i = readInput(); if (!live) { i.mx = 0; i.jump = i.fire = i.reload = false; M.hideTo = null; }
-  if (M.dead) { M.vx = 0; fall(M, dt); } else step(M, i, dt, O);
-  if (G.mode === 'bot') { if (O.dead) fall(O, dt); else { const b = live ? botInput(O, M, dt) : { mx: 0, a: O.a }; step(O, b, dt, M); } }
-  else if (O.dead) fall(O, dt); else remote(O, dt);
+  for (const P of G.all) {
+    if (P.dead) { P.vx = 0; fall(P, dt); } else if (P === M) step(M, i, dt, nearest(M));
+    else if (bots) { const E = nearest(P); step(P, live ? botInput(P, E, dt) : { mx: 0, a: P.a }, dt, E); } else if (!P.out) remote(P, dt);
+  }
   const n = Math.ceil(dt / .009); for (let k = 0; k < n; k++) moveBullets(dt / n);
   if (G.ph === 'play') {
-    const a = hp(M), b = hp(O); if (a <= 0 && !M.dead) M.dead = .01; if (b <= 0 && !O.dead) O.dead = .01;
-    if (a > 0 && a <= 25 && now() - (G.heart || 0) > 900) { G.heart = now(); Snd.play('heart', .8); }
-    if (G.mode === 'bot' || G.role === 'h') { if (a <= 0 || b <= 0) finish(a === b ? 'draw' : a > b ? 'me' : 'opp', a, b, 'ko'); else if (left <= 0) finish(a === b ? 'draw' : a > b ? 'me' : 'opp', a, b, 'time'); }
-    if (G.mode === 'net' && Net.gone && now() - Net.gone > 6000) finish('me', a, b, 'left');
-    if (G.mode === 'net' && now() - Net.last > 45) { Net.last = now(); publish(true); }
+    for (const P of G.all) {
+      if (P !== M && !bots && !P.out && !Net.list.some(o => o.peer === P.id)) { if (!P.goneAt) P.goneAt = now(); if (now() - P.goneAt > 3000) { P.out = true; P.dead = P.dead || .01; } }
+      if (hp(P) <= 0 && !P.dead) { P.dead = .01; if (P === M) clearInput(); }
+    }
+    const a = hp(M); if (a > 0 && a <= 25 && now() - (G.heart || 0) > 900) { G.heart = now(); Snd.play('heart', .8); }
+    if (bots || judge() === M.id) {
+      const up = G.all.filter(alive);
+      if (up.length < 2) finish(up[0] || null, G.all.some(f => f !== up[0] && hp(f) <= 0) ? 'ko' : 'left');
+      else if (left <= 0) { const top = Math.max(...up.map(hp)), best = up.filter(f => hp(f) === top); finish(best.length === 1 ? best[0] : null, 'time'); }
+    }
+    if (!bots && now() - Net.last > 45) { Net.last = now(); publish(true); }
   }
   for (const p of G.parts) { p.life -= dt; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.t === 'shell' && p.y > map.GY) { p.y = map.GY; p.vy *= -.4; } }
   G.parts = G.parts.filter(p => p.life > 0); for (const f of G.floats) { f.life -= dt; f.y -= 55 * dt; } G.floats = G.floats.filter(f => f.life > 0);
   G.shake = Math.max(0, G.shake - dt * 45); G.hurt = Math.max(0, G.hurt - dt * 1.7); G.mark = Math.max(0, G.mark - dt * 4); G.msgT -= dt;
   // camera
-  const gun = M.gun, sc = M.scope && live, base = Math.max(view.H / 560, Math.min(view.W / 900, view.H / 430)) * (view.W < view.H ? .8 : 1);
+  // once you are out, the camera follows someone who is still fighting
+  if (M.dead && G.ph === 'play' && !(G.watch && alive(G.watch))) G.watch = G.all.find(f => f !== M && alive(f)) || null;
+  const V = M.dead && G.watch || M, gun = V.gun, sc = V === M && M.scope && live, base = Math.max(view.H / 560, Math.min(view.W / 900, view.H / 430)) * (view.W < view.H ? .8 : 1);
   view.z = lerp(view.z || 1, sc ? gun.zoom : 1, Math.min(1, dt * 8)); view.s = base * view.z;
   // the lens reaches far, but settles on an enemy who is closer along the same line
-  const eO = G.opp, eDx = eO.x - M.x, eDy = eO.y - 60 - (M.y - 66), eA = Math.atan2(eDy, eDx) - M.a, onLine = Math.abs(Math.atan2(Math.sin(eA), Math.cos(eA))) < .2;
-  const ld = sc ? (onLine ? Math.min(gun.lead, Math.hypot(eDx, eDy)) : gun.lead) : 110, tx = M.x + Math.cos(M.a) * ld, ty = M.y - 75 + Math.sin(M.a) * ld * (sc ? 1 : .6), hw = view.W / 2 / view.s, hh = view.H / 2 / view.s, q = Math.min(1, dt * 7);
-  view.x = lerp(view.x, clamp(tx, Math.min(1300, hw - 80), Math.max(1300, map.W + 80 - hw)), q); view.y = lerp(view.y, Math.min(ty, map.GY + 125 - hh), q);
+  const T = sc ? aimedAt(M, M.a) : null, onLine = T && Math.abs(T[1]) < .2;
+  const ld = sc ? (onLine ? Math.min(gun.lead, T[2]) : gun.lead) : 110, tx = V.x + Math.cos(V.a) * ld, ty = V.y - 75 + Math.sin(V.a) * ld * (sc ? 1 : .6), hw = view.W / 2 / view.s, hh = view.H / 2 / view.s, q = Math.min(1, dt * 7);
+  view.x = lerp(view.x, clamp(tx, Math.min(map.W / 2, hw - 80), Math.max(map.W / 2, map.W + 80 - hw)), q); view.y = lerp(view.y, Math.min(ty, map.GY + 125 - hh), q);
 }
 function fall(F, dt) { F.dead = Math.min(1, F.dead + dt * 3.2); F.vy += 2050 * dt; F.y += F.vy * dt; F.k = 0; F.hurt = 0; let y = map.GY; for (const b of [...map.solids, ...map.plats]) if (F.x + 10 > b.x && F.x - 10 < b.x + b.w && F.y - F.vy * dt <= b.y + 6) y = Math.min(y, b.y); if (F.y >= y) { F.y = y; F.vy = 0; } }
 
@@ -424,13 +457,15 @@ function drawGame(t) {
     const [sx, sy] = shoulder(G.me), dx = Math.cos(G.me.a), dy = Math.sin(G.me.a), L = G.me.scope ? 1700 : 620, w = Math.min(1, wallHit(sx, sy, sx + dx * L, sy + dy * L));
     g.setLineDash([3, 13]); g.lineCap = 'round'; g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 4; g.beginPath(); g.moveTo(sx + dx * 75, sy + dy * 75); g.lineTo(sx + dx * L * w, sy + dy * L * w); g.stroke(); g.setLineDash([]);
   }
-  for (const P of [G.opp, G.me]) {
+  const draw = [...G.all.filter(f => f !== G.me), G.me];
+  for (const P of draw) {
+    if (P.out) continue;
     g.fillStyle = 'rgba(29,20,51,.22)'; if (P.gnd) { g.beginPath(); g.ellipse(P.x, P.y + 2, 24, 5, 0, 0, 7); g.fill(); }
     drawSoldier(g, pose(P, t), P.ch);
     if (P.hurt > .55) { g.globalAlpha = (P.hurt - .55) * 1.6; g.fillStyle = '#fff'; g.beginPath(); g.ellipse(P.x, P.y - tall(P) / 2, 30, tall(P) / 2 + 8, 0, 0, 7); g.fill(); g.globalAlpha = 1; }
-    if (!P.dead) text(P === G.me ? P.nm || 'You' : nameOf(P), P.x, P.y - tall(P) - 30, 15, P === G.me ? '#9be33f' : '#ff8a94');
+    if (!P.dead) text(P === G.me ? P.nm || 'You' : nameOf(P), P.x, P.y - tall(P) - 30, 15, P === G.me ? '#9be33f' : P.tint);
   }
-  for (const P of [G.opp, G.me]) if (P.say && P.sayT > now() && !P.dead) {
+  for (const P of draw) if (P.say && P.sayT > now() && !P.dead) {
     g.font = F(19); const w = g.measureText(P.say).width + 24, y = P.y - tall(P) - 82;
     shape(g, '#fff', g => { g.moveTo(P.x - 7, y + 30); g.lineTo(P.x, y + 43); g.lineTo(P.x + 9, y + 30); g.closePath(); }, 3); shape(g, '#fff', g => rr(g, P.x - w / 2, y, w, 33, 12), 3); g.fillStyle = '#fff'; g.fillRect(P.x - 6, y + 27, 14, 5); text(P.say, P.x, y + 17, 19, INK, 'center', 0);
   }
@@ -440,7 +475,7 @@ function drawGame(t) {
   g.restore(); hud(t);
 }
 function hud(t) {
-  const { W, H } = view, p = view.pad, M = G.me, O = G.opp, left = (G.end - now()) / 1000, u = clamp(Math.min(W / 800, H / 390), .62, 1.3);
+  const { W, H } = view, p = view.pad, M = G.me, left = (G.end - now()) / 1000, u = clamp(Math.min(W / 800, H / 390), .62, 1.3);
   // scope
   if (M.scope && G.ph === 'play' && !M.dead) {
     const sn = M.gun.id === 'sniper', R = H * (sn ? .44 : .62);
@@ -452,11 +487,17 @@ function hud(t) {
   else if (hp(M) <= 25 && hp(M) > 0) { const r = g.createRadialGradient(W / 2, H / 2, H * .45, W / 2, H / 2, W * .62); r.addColorStop(0, 'rgba(255,40,60,0)'); r.addColorStop(1, `rgba(255,30,55,${.25 + .12 * Math.sin(t * 7)})`); g.fillStyle = r; g.fillRect(0, 0, W, H); }
   // health bars and clock
   const bw = Math.min(250 * u, W / 2 - 62 * u - p), y = 14 * u;
-  const bar = (P, x, flip, nm) => { const v = hp(P); P.show = lerp(P.show == null ? 100 : P.show, v, .06); shape(g, '#fff', g => rr(g, x, y, bw, 24 * u, 8 * u), 4); g.save(); g.beginPath(); rr(g, x + 2, y + 2, bw - 4, 24 * u - 4, 6 * u); g.clip(); g.fillStyle = '#e9dfe8'; g.fillRect(x, y, bw, 40); const f = (n, c) => { g.fillStyle = c; const w = bw * n / 100; g.fillRect(flip ? x + bw - w : x, y, w, 40); }; f(P.show, '#ffb0b6'); f(v, v > 50 ? '#57c437' : v > 25 ? '#ffb41f' : '#ff3f52'); g.restore(); text(v + ' HP', flip ? x + 10 * u : x + bw - 10 * u, y + 12.5 * u, 15 * u, '#fff', flip ? 'left' : 'right'); text(nm, flip ? x + bw : x, y + 38 * u, 16 * u, '#fff', flip ? 'right' : 'left'); };
-  bar(M, p, 0, nameOf(M)); bar(O, W - p - bw, 1, nameOf(O));
+  const others = G.all.filter(f => f !== M), many = others.length > 1;
+  const bar = (P, x, y, h, flip, small) => {
+    const v = P.out ? 0 : hp(P); P.show = lerp(P.show == null ? 100 : P.show, v, .06); shape(g, '#fff', g => rr(g, x, y, bw, h, 8 * u), small ? 3 : 4); g.save(); g.beginPath(); rr(g, x + 2, y + 2, bw - 4, h - 4, 6 * u); g.clip(); g.fillStyle = '#e9dfe8'; g.fillRect(x, y, bw, 40);
+    const f = (n, c) => { g.fillStyle = c; const w = bw * n / 100; g.fillRect(flip ? x + bw - w : x, y, w, 40); }; f(P.show, '#ffb0b6'); f(v, v > 50 ? '#57c437' : v > 25 ? '#ffb41f' : '#ff3f52'); g.restore();
+    text(P.out ? 'Left' : v ? v + ' HP' : 'Out', flip ? x + 10 * u : x + bw - 10 * u, y + h * .53, (small ? 13 : 15) * u, '#fff', flip ? 'left' : 'right');
+    small ? text(nameOf(P), x + bw - 9 * u, y + h * .53, 13 * u, P.tint, 'right') : text(nameOf(P), flip ? x + bw : x, y + 38 * u, 16 * u, '#fff', flip ? 'right' : 'left');
+  };
+  bar(M, p, y, 24 * u, 0); others.forEach((P, i) => many ? bar(P, W - p - bw, y - 4 * u + i * 24 * u, 20 * u, 1, 1) : bar(P, W - p - bw, y, 24 * u, 1));
   const s = Math.ceil(clamp(left, 0, MATCH)), hot = s <= 10; text(Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'), W / 2, y + 16 * u, (hot ? 38 + 4 * Math.sin(t * 12) : 34) * u, hot ? '#ff6a76' : '#ffd23f');
   // arrow to an enemy who has just fired off screen
-  const ox = (O.x - view.x) * view.s + W / 2; if ((ox < 0 || ox > W) && now() - (O.lastShot || -1e9) < 2200) { const x = ox < 0 ? p + 16 : W - p - 16, d = ox < 0 ? -1 : 1, yy = H * .42; shape(g, '#ff4f5e', g => { g.moveTo(x + d * 14, yy); g.lineTo(x - d * 10, yy - 15); g.lineTo(x - d * 10, yy + 15); g.closePath(); }, 4); }
+  others.forEach((O, i) => { const ox = (O.x - view.x) * view.s + W / 2; if (alive(O) && (ox < 0 || ox > W) && now() - (O.lastShot || -1e9) < 2200) { const x = ox < 0 ? p + 16 : W - p - 16, d = ox < 0 ? -1 : 1, yy = H * .42 + i * 38; shape(g, O.tint, g => { g.moveTo(x + d * 14, yy); g.lineTo(x - d * 10, yy - 15); g.lineTo(x - d * 10, yy + 15); g.closePath(); }, 4); } });
   // ammo
   const ax = W / 2, ay = H - 24 * u; text(M.rel > 0 ? 'Reloading' : M.ammo + ' / ' + M.gun.mag, ax, ay, 24 * u, M.ammo <= 2 || M.rel > 0 ? '#ffd23f' : '#fff');
   if (M.rel > 0) { shape(g, '#fff', g => rr(g, ax - 50, ay - 26 * u, 100, 8, 4), 3); g.fillStyle = '#ff4f5e'; g.fillRect(ax - 48, ay - 26 * u + 2, 96 * clamp(1 - M.rel / M.gun.rel, 0, 1), 4); } else text(M.gun.name, ax, ay - 22 * u, 14 * u);
@@ -465,11 +506,12 @@ function hud(t) {
   if (!M.dead) { const r = 11 + M.bloom * 130; g.lineCap = 'round'; for (const [c, w] of [[INK, 6], ['#fff', 2.6]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { g.moveTo(cx + a * r, cy + b * r); g.lineTo(cx + a * (r + 9), cy + b * (r + 9)); } g.moveTo(cx, cy); g.lineTo(cx + .1, cy); g.stroke(); } }
   if (G.mark > 0) { const r = 8 + 10 * G.mark; for (const [c, w] of [[INK, 8], [G.markHead ? '#ffd23f' : '#ff4f5e', 4]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); for (const [a, b] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { g.moveTo(cx + a * 6, cy + b * 6); g.lineTo(cx + a * r * 1.4, cy + b * r * 1.4); } g.stroke(); } }
   if (inpt.touch && G.ph === 'play' && !M.dead) pads();
-  const c = left - MATCH; if (G.ph === 'play' && c > 0) { const n = Math.ceil(c), q = c % 1; text(n > 3 ? 'Ready' : n, W / 2, H * .42, (n > 3 ? 60 : 90 + q * 60) * u, '#ffd23f'); text(nameOf(M) + '  vs  ' + nameOf(O), W / 2, H * .7, 26 * u); }
+  const c = left - MATCH; if (G.ph === 'play' && c > 0) { const n = Math.ceil(c), q = c % 1; text(n > 3 ? 'Ready' : n, W / 2, H * .42, (n > 3 ? 60 : 90 + q * 60) * u, '#ffd23f'); text([M, ...others].map(nameOf).join('  vs  '), W / 2, H * .7, (many ? 20 : 26) * u); }
   else if (G.ph === 'play' && c > -.8) text('Fight!', W / 2, H * .42, 100 * u, '#ff5b6a');
   else if (G.ph === 'over') text(G.res.why === 'ko' ? 'K.O.!' : G.res.why === 'time' ? 'Time up!' : 'They left', W / 2, H * .42, 100 * u, '#ffd23f');
   else if (G.msgT > 0) text(G.msg, W / 2, H * .3, 22 * u);
-  if (Net.gone && G.mode === 'net' && G.ph === 'play') text('Friend lost connection…', W / 2, H * .3, 22 * u);
+  const lost = others.find(O => O.goneAt && !O.out && now() - O.goneAt > 900); if (lost && G.ph === 'play') text(nameOf(lost) + ' lost connection…', W / 2, H * .3, 22 * u);
+  if (M.dead && G.ph === 'play') { text('You’re out', W / 2, H * .24, 40 * u, '#ff6a76'); if (G.watch) text('Watching ' + nameOf(G.watch), W / 2, H * .24 + 34 * u, 18 * u); }
 }
 function pads() {
   const B = buttons(), M = G.me, held = Object.values(inpt.btn);
@@ -479,20 +521,20 @@ function pads() {
   for (const [id, nm, x, y, r] of B.list) { const on = held.includes(id) || id === 'squat' && M.cr || id === 'scope' && M.scope || id === 'hide' && M.hideTo != null; g.globalAlpha = .9; shape(g, on ? '#ffc928' : '#fff', g => g.arc(x, y, r, 0, 7), 3); g.globalAlpha = 1; text(nm, x, y + 1, Math.max(12, r * .42), INK, 'center', 0, 1); }
 }
 function drawEnd(t) {
-  const { W, H } = view, r = G.res, win = r.w === 'opp' ? G.opp : G.me, los = win === G.me ? G.opp : G.me, e = (now() - G.endAt) / 1000;
-  g.fillStyle = r.w === 'draw' ? '#1fb5d8' : win.ch.bg; g.fillRect(0, 0, W, H); const top = $('end').children[0].getBoundingClientRect().bottom, bot = $('end').children[1].getBoundingClientRect().top;
-  const wide = H < 520 && W > H, base = wide ? H - 46 : bot - 14, s = clamp(wide ? (H - 80) / 150 : Math.min((bot - top - 30) / 150, W / 300), .6, 4), cx = wide ? W * .72 : W / 2 - 24 * s;
+  const { W, H } = view, r = G.res, win = r.win || G.me, lost = G.all.filter(f => f !== win), e = (now() - G.endAt) / 1000;
+  g.fillStyle = !r.win ? '#1fb5d8' : win.ch.bg; g.fillRect(0, 0, W, H); const top = $('end').children[0].getBoundingClientRect().bottom, bot = $('end').children[1].getBoundingClientRect().top;
+  const wide = H < 520 && W > H, base = wide ? H - 46 : bot - 14, s = clamp(wide ? (H - 80) / 150 : Math.min((bot - top - 30) / 150, W / (lost.length > 1 ? 330 : 300)), .6, 4), cx = wide ? W * .72 : W / 2 - (lost.length > 1 ? 4 : 24) * s;
   g.save(); g.translate(cx, base - 60 * s); g.rotate(calm ? 0 : t * .25); g.fillStyle = 'rgba(255,255,255,.2)'; for (let i = 0; i < 12; i++) { g.rotate(Math.PI / 6); g.beginPath(); g.moveTo(0, 0); g.lineTo(W + H, -(W + H) * .13); g.lineTo(W + H, (W + H) * .13); g.fill(); } g.restore();
   g.fillStyle = 'rgba(29,20,51,.9)'; g.fillRect(0, base, W, H); 
   const pop = e < .5 ? 1 - Math.pow(1 - e * 2, 3) : 1;
-  if (r.w === 'draw') { for (const [P, x, f] of [[G.me, -55, 1], [G.opp, 55, -1]]) { g.save(); g.translate(cx + x * s, base); g.scale(s, s); drawSoldier(g, { x: 0, y: 0, f, a: f > 0 ? .4 : Math.PI - .4, gun: P.gun.id, t, hurt: .4 + .1 * Math.sin(t * 5) }, P.ch); g.restore(); } }
+  if (!r.win) { const n = G.all.length; G.all.forEach((P, i) => { const x = (i - (n - 1) / 2) * (n > 2 ? 74 : 110), f = x < 0 ? 1 : -1, q = n > 2 ? .7 : 1; g.save(); g.translate(cx + x * s, base); g.scale(s * q, s * q); drawSoldier(g, { x: 0, y: 0, f, a: f > 0 ? .4 : Math.PI - .4, gun: P.gun.id, t, hurt: .4 + .1 * Math.sin(t * 5) }, P.ch); g.restore(); }); }
   else {
     g.save(); g.translate(cx, base); g.scale(s, s);
-    if (r.why !== 'left') { g.save(); g.translate(62, 0); g.scale(.8, .8); drawSoldier(g, { x: 0, y: 0, f: -1, a: Math.PI, gun: los.gun.id, t, dead: 1 }, los.ch); g.restore(); }
+    if (r.why !== 'left') lost.slice(0, 3).forEach((P, i) => { const [x, y, q, f] = [[62, 0, .8, -1], [-74, 0, .7, 1], [70, 24, .62, -1]][i]; g.save(); g.translate(x, y); g.scale(q, q); drawSoldier(g, { x: 0, y: 0, f, a: f > 0 ? 0 : Math.PI, gun: P.gun.id, t, dead: 1 }, P.ch); g.restore(); });
     shape(g, '#ffc928', g => rr(g, -50, -22, 84, 24, 4), 3); text('1', -8, -10, 17, '#fff');
     const j = calm ? 0 : Math.abs(Math.sin(t * 5)); drawSoldier(g, { x: -10, y: -22 - j * 16 + (1 - pop) * -160, f: Math.sin(t * 1.6) > 0 ? 1 : -1, a: -1.2, gun: win.gun.id, t, win: 1, air: j > .35, flash: Math.sin(t * 9) > .75 ? 1 : 0, hand: 1 }, win.ch); g.restore();
   }
-  if (r.w !== 'opp' && !calm) { while (G.conf.length < 110) G.conf.push({ x: rnd(0, W), y: rnd(-H, 0), v: rnd(120, 280), p: rnd(0, 7), c: ['#ff4f5e', '#ffc928', '#57c437', '#1fb5d8', '#fff', '#9b6cf0'][G.conf.length % 6] }); for (const c of G.conf) { const y = (c.y + e * c.v) % (H + 40); g.save(); g.translate(c.x + Math.sin(t * 2 + c.p) * 18, y); g.rotate(t * 3 + c.p); g.scale(1, Math.sin(t * 6 + c.p)); g.fillStyle = c.c; g.fillRect(-6, -4, 12, 8); g.restore(); } }
+  if ((!r.win || r.win === G.me) && !calm) { while (G.conf.length < 110) G.conf.push({ x: rnd(0, W), y: rnd(-H, 0), v: rnd(120, 280), p: rnd(0, 7), c: ['#ff4f5e', '#ffc928', '#57c437', '#1fb5d8', '#fff', '#9b6cf0'][G.conf.length % 6] }); for (const c of G.conf) { const y = (c.y + e * c.v) % (H + 40); g.save(); g.translate(c.x + Math.sin(t * 2 + c.p) * 18, y); g.rotate(t * 3 + c.p); g.scale(1, Math.sin(t * 6 + c.p)); g.fillStyle = c.c; g.fillRect(-6, -4, 12, 8); g.restore(); } }
 }
 function drawHome(t) {
   const { W, H } = view; drawSky(g, W, H, t * 12, t); const a = $('home').children[0].getBoundingClientRect().bottom, b = $('home').children[1].getBoundingClientRect().top, room = b - a;
@@ -514,19 +556,32 @@ setInterval(() => { if (document.hidden) { prev = now(); tick(.03); } }, 250); /
 function show(s) { G.scr = s; for (const id of ['home', 'prep', 'end']) $(id).hidden = id !== s; $('bar').hidden = s !== 'prep'; $('tools').hidden = s === 'game'; cv.style.cursor = s === 'game' ? 'none' : ''; resize(); status(); }
 function note(m) { $('homeNote').textContent = m; $('homeNote').hidden = !m; }
 function status() {
-  if (G.scr === 'end') { const gone = G.mode === 'net' && (!Net.opp || Net.gone && now() - Net.gone > 6000); $('again').textContent = G.mode === 'net' ? 'Rematch' : 'Play again'; $('again').disabled = gone && false; return; }
-  if (G.scr !== 'prep') return;
-  const b = $('ready'); b.textContent = G.mode === 'bot' ? 'Start' : G.rd ? 'Not ready' : 'Ready'; b.disabled = false; let m = '';
-  if (G.mode === 'bot') m = 'Pick your fighter and gun, then start.';
+  if (G.scr === 'end') { $('again').textContent = G.mode === 'net' ? 'Rematch' : 'Play again'; return; }
+  if (G.scr !== 'prep') return; lobby();
+  const b = $('ready'), n = G.m + 1; b.textContent = G.mode === 'bot' ? 'Start' : G.rd ? 'Not ready' : 'Ready'; b.disabled = false; let m = '';
+  if (G.mode === 'bot') m = G.np === 2 ? 'Pick your fighter and gun, then start.' : 'You against ' + (G.np - 1) + ' bots. They fight each other too.';
   else if (!Net.tried) m = 'Connecting…';
   else if (!Net.room) { m = 'Can’t connect. Check your internet and reload the page.'; b.disabled = true; }
-  else if (Net.full) { m = 'This room already has two players.'; b.disabled = true; }
-  else if (!Net.opp || Net.gone) m = !Net.room.online() ? 'Connecting…' : G.role === 'h' ? 'Waiting for your friend to join…' : 'Looking for your friend. Ask them to open the game screen.';
-  else { const o = Net.opp.presence, n = G.m + 1, who = cleanName(o.nm) || charById(o.ch).name; m = o.rd === n ? (G.rd ? 'Starting…' : who + ' is ready. Your turn.') : G.rd ? 'Waiting for your friend to be ready…' : (cleanName(o.nm) || 'Your friend') + ' is here. Pick, then press Ready.'; }
+  else if (Net.full) { m = G.np === 2 ? 'This room already has two players.' : 'This room is full.'; b.disabled = true; }
+  else if (!Net.list.length) m = !Net.room.online() ? 'Connecting…' : G.role === 'h' ? (G.np === 2 ? 'Waiting for your friend to join…' : 'Waiting for your friends to join…') : 'Looking for your friend. Ask them to open the game screen.';
+  else {
+    const left = G.np - 1 - Net.list.length, wait = Net.list.filter(o => o.presence.rd !== n).map(peerName), one = peerName(Net.list[0]);
+    m = left > 0 ? `${Net.list.length + 1} of ${G.np} players here. Waiting for ${left} more.` : !wait.length ? (G.rd ? 'Starting…' : G.np === 2 ? one + ' is ready. Your turn.' : 'Everyone else is ready. Your turn.') : G.rd ? 'Waiting for ' + wait.join(', ') + ' to be ready…' : (G.np === 2 ? one + ' is here.' : 'Everyone is here.') + ' Pick, then press Ready.';
+  }
   $('status').textContent = m;
 }
+function peerName(o) { return cleanName(o.presence.nm) || charById(o.presence.ch).name; }
+// how many players, and who is here
+function lobby() {
+  const guest = G.mode === 'net' && G.role === 'g';
+  for (const b of $('count').children) { b.setAttribute('aria-pressed', +b.dataset.n === G.np); b.disabled = guest; }
+  $('countNote').textContent = guest ? 'The room maker chooses this.' : G.np === 2 ? 'One against one.' : 'Everyone for themselves. Last one standing wins.';
+  const ul = $('who'); ul.hidden = G.mode !== 'net'; if (ul.hidden) return;
+  const rows = [[G.name ? G.name + ' (you)' : 'You', !!G.rd], ...Net.list.map(o => [peerName(o), o.presence.rd === G.m + 1])], key = JSON.stringify([rows, G.np]); if (ul.dataset.k === key) return; ul.dataset.k = key;
+  ul.replaceChildren(...Array.from({ length: G.np }, (_, i) => { const li = document.createElement('li'), r = rows[i]; li.textContent = r ? r[0] + (r[1] ? ': ready' : ': choosing') : 'Empty place'; li.className = r ? r[1] ? 'ok' : '' : 'empty'; return li; }));
+}
 function openRoom(code, role) {
-  G.mode = 'net'; G.code = code; G.role = role; G.m = 0; G.rd = 0; G.ph = 'lobby'; G.res = null; G.me = G.opp = null; Net.opp = null; Net.gone = 0;
+  G.mode = 'net'; G.code = code; G.role = role; G.m = 0; G.rd = 0; G.ph = 'lobby'; G.res = null; G.me = null; G.all = []; Net.list = []; Net.full = false;
   try { role === 'h' ? sessionStorage.setItem('bs-host', code) : sessionStorage.removeItem('bs-host'); } catch (e) {}
   try { history.replaceState(null, '', location.pathname + (location.hostname === 'localhost' ? location.search : '') + '#room-' + code); } catch (e) { location.hash = 'room-' + code; }
   $('prepTitle').textContent = role === 'h' ? 'Invite your friend' : 'You joined the room'; $('roomBox').hidden = role !== 'h'; $('roomCode').textContent = code.toUpperCase(); $('link').value = PAGE_URL + '?room=' + code;
@@ -534,7 +589,7 @@ function openRoom(code, role) {
 }
 function leave() {
   if (G.mode === 'net' && Net.room) Net.room.presence({ v: null, rm: null, role: null, g: null, s: null, sh: null, ht: null, ph: null, rd: null, res: null }).catch(() => {});
-  G.mode = 'bot'; G.code = ''; G.role = 'h'; G.ph = 'lobby'; G.rd = 0; G.m = 0; Net.opp = null; Net.gone = 0; try { sessionStorage.removeItem('bs-host'); } catch (e) {}
+  G.mode = 'bot'; G.code = ''; G.role = 'h'; G.ph = 'lobby'; G.rd = 0; G.m = 0; Net.list = []; Net.full = false; try { sessionStorage.removeItem('bs-host'); } catch (e) {}
   try { history.replaceState(null, '', location.pathname); } catch (e) { location.hash = 'home'; } show('home');
 }
 function thumb(c, w, h, f) { c.width = w * 2; c.height = h * 2; const x = c.getContext('2d'); x.scale(2, 2); f(x); }
@@ -546,7 +601,7 @@ function picks() {
   mark();
 }
 function mark() { for (const b of $('chars').children) b.setAttribute('aria-pressed', b.dataset.ch === G.ch); for (const b of $('guns').children) b.setAttribute('aria-pressed', b.dataset.gun === G.gun); }
-function keep() { try { localStorage.setItem('bs-pick', JSON.stringify({ ch: G.ch, gun: G.gun, name: G.name })); } catch (e) {} }
+function keep() { try { localStorage.setItem('bs-pick', JSON.stringify({ ch: G.ch, gun: G.gun, name: G.name, np: G.np })); } catch (e) {} }
 function choose(k, v) { G[k] = v; G.rd = 0; Snd.play('click'); mark(); keep(); publish(); status(); }
 $('myName').value = G.name;
 $('myName').oninput = e => { G.name = cleanName(e.target.value); keep(); publish(); };
@@ -556,18 +611,19 @@ $('joinForm').onsubmit = e => { e.preventDefault(); const c = $('code').value.tr
 $('solo').onclick = () => { G.mode = 'bot'; G.role = 'h'; G.ph = 'lobby'; $('prepTitle').textContent = 'Practice match'; $('roomBox').hidden = true; show('prep'); };
 $('ready').onclick = () => { Snd.play('ready'); if (G.mode === 'bot') return startMatch(G.m + 1, MATCH + COUNT); G.rd = G.rd ? 0 : G.m + 1; publish(); tryStart(); status(); };
 $('leave').onclick = $('quit').onclick = leave;
-$('again').onclick = () => { G.ph = 'lobby'; G.rd = 0; G.res = null; G.me = G.opp = null; show('prep'); publish(); };
+$('again').onclick = () => { G.ph = 'lobby'; G.rd = 0; G.res = null; G.me = null; G.all = []; show('prep'); publish(); readPeers(); };
+for (const b of $('count').children) b.onclick = () => { G.np = +b.dataset.n; G.rd = 0; Snd.play('click'); keep(); if (G.mode === 'net') { Net.list = Net.list.slice(0, G.np - 1); publish(); readPeers(); } status(); };
 $('copy').onclick = async () => { const l = $('link'); try { await navigator.clipboard.writeText(l.value); $('copy').textContent = 'Copied'; } catch (e) { l.focus(); l.select(); $('copy').textContent = 'Press and hold to copy'; } setTimeout(() => $('copy').textContent = 'Copy link', 2200); };
 $('share').hidden = !navigator.share;
-$('share').onclick = () => navigator.share({ title: 'FACEOFF', text: 'Face me in FACEOFF. Room code ' + G.code.toUpperCase(), url: $('link').value }).catch(() => {});
+$('share').onclick = () => navigator.share({ title: 'FACEOFF', text: 'Fight me in FACEOFF. Room code ' + G.code.toUpperCase(), url: $('link').value }).catch(() => {});
 $('full').hidden = !document.fullscreenEnabled;
 $('full').onclick = () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); };
 $('mute').textContent = Snd.muted ? 'Sound off' : 'Sound on'; $('mute').onclick = () => { $('mute').textContent = Snd.toggle() ? 'Sound off' : 'Sound on'; };
-$('howto').innerHTML = (inpt.touch ? ['Left stick: push a little to walk, all the way to run. Up jumps, down squats.', 'Red stick: touch it and drag to aim. Push it to the edge to fire. Touching anywhere else never fires.', 'Hide runs you behind the nearest crate. Firing pops you up, then you duck again.'] : ['A and D move, hold Shift to run, W or Space jumps, S squats.', 'Mouse aims, left click fires, hold right click (or press Q) to scope in. R reloads.', 'E runs you behind the nearest crate. Firing pops you up, then you duck again.']).concat([inpt.touch ? 'Taunt shouts at your friend. They hear it too.' : 'Press T to taunt. Your friend hears it too.', 'Squat, then jump, to drop through a wooden platform.', 'Head hurts most, then chest, belly, legs and feet.', 'Most HP after 120 seconds wins, unless someone is knocked out first.']).map(x => `<li>${x}</li>`).join('');
+$('howto').innerHTML = (inpt.touch ? ['Left stick: push a little to walk, all the way to run. Up jumps, down squats.', 'Red stick: touch it and drag to aim. Push it to the edge to fire. Touching anywhere else never fires.', 'Hide runs you behind the nearest crate. Firing pops you up, then you duck again.'] : ['A and D move, hold Shift to run, W or Space jumps, S squats.', 'Mouse aims, left click fires, hold right click (or press Q) to scope in. R reloads.', 'E runs you behind the nearest crate. Firing pops you up, then you duck again.']).concat([inpt.touch ? 'Taunt shouts at your friend. They hear it too.' : 'Press T to taunt. Your friend hears it too.', 'Squat, then jump, to drop through a wooden platform.', 'Head hurts most, then chest, belly, legs and feet.', 'Last one standing wins. If time runs out, the most HP wins.']).map(x => `<li>${x}</li>`).join('');
 function route() { const m = /^#room-([a-z0-9]{4,8})$/i.exec(location.hash) || /[?&]room=([a-z0-9]{4,8})(?:&|$)/i.exec(location.search); if (!m) return; const c = m[1].toLowerCase(); if (G.mode === 'net' && G.code === c) return; let h = ''; try { h = sessionStorage.getItem('bs-host'); } catch (e) {} openRoom(c, h === c ? 'h' : 'g'); }
 addEventListener('hashchange', route);
-setInterval(() => { if (G.mode === 'net' && G.scr === 'prep') { readPeers(); status(); } if (Net.gone && G.scr === 'prep') { status(); if (now() - Net.gone > 6000) { Net.opp = null; Net.gone = 0; publish(); } } }, 1000);
+setInterval(() => { if (G.mode === 'net' && (G.scr === 'prep' || G.scr === 'end')) { readPeers(); status(); } }, 1000);
 picks(); if (document.fonts && document.fonts.load) document.fonts.load('20px "Lilita One"').catch(() => {});
 show('home'); route(); connect(); frame();
-if (location.hostname === 'localhost') window.__bs = { G, view, map, inpt, Net, wallHit };
+if (location.hostname === 'localhost') window.__bs = { foe: () => G.all.find(f => f !== G.me), hp, G, view, map, inpt, Net, wallHit };
 }

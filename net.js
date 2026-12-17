@@ -5,7 +5,7 @@
 // Players find each other on whichever answers first, and use the direct route when it opens.
 // Everyone keeps sending their whole current state with a counter, so repeats and losses are harmless.
 window.FaceoffRoom = (() => {
-  const PREFIX = 'faceoff-1v1-', TOPIC = 'faceoff1v1/r2/', ME = Math.random().toString(36).slice(2, 12).padEnd(10, 'x');
+  const PREFIX = 'faceoff-1v1-', TOPIC = 'faceoff1v1/r3/', ME = Math.random().toString(36).slice(2, 12).padEnd(10, 'x');
   const q = new URLSearchParams(location.search), local = location.hostname === 'localhost';
   const opts = local ? { host: 'localhost', port: +(q.get('broker') || 1), path: '/', config: { iceServers: [] } } : {};
   const RELAYS = local ? (q.get('relay') || '').split(',').filter(Boolean).map(p => 'ws://localhost:' + p) : ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://mqtt.eclipseprojects.io:443/mqtt'];
@@ -16,7 +16,7 @@ window.FaceoffRoom = (() => {
     if (!m || typeof m !== 'object' || typeof m.id !== 'string' || m.id === ME || m.id.length > 20 || typeof m.n !== 'number' || !mine.rm) return false;
     const o = others.get(m.id); if (o && m.n <= o.n) return true;
     if (m.bye) { if (o) { others.delete(m.id); tell(); } return true; }
-    if (!m.p || typeof m.p !== 'object' || m.p.rm !== mine.rm || !o && others.size > 6) return false;
+    if (!m.p || typeof m.p !== 'object' || m.p.rm !== mine.rm || !o && others.size > 9) return false;
     others.set(m.id, { id: m.id, n: m.n, p: m.p, at: Date.now() }); tell(); return true;
   }
 
@@ -56,7 +56,11 @@ window.FaceoffRoom = (() => {
   let peer = null, retry = 0, gen = 0; const conns = new Set();
   const direct = () => [...conns].some(c => c.open && Date.now() - (c.heardAt || 0) < 2500);
   function wire(c) {
-    conns.add(c); c.on('open', () => c.send(message())); c.on('data', m => { if (heard(m)) c.heardAt = Date.now(); });
+    conns.add(c); c.on('open', () => c.send(message())); c.on('data', m => {
+      const o = m && others.get(m.id), fresh = !o || m.n > o.n; if (!heard(m)) return; c.heardAt = Date.now();
+      // with three or four players the host passes messages on, so guests hear each other too
+      if (fresh && mine.role === 'h') for (const d of conns) if (d !== c && d.open) try { d.send(m); } catch (e) {}
+    });
     const end = () => { conns.delete(c); if (mine.role === 'g') again(2500); }; c.on('close', end); c.on('error', end);
   }
   function stop() { gen++; clearTimeout(retry); retry = 0; const p = peer; peer = null; conns.clear(); if (p) try { p.destroy(); } catch (e) {} }
@@ -76,7 +80,8 @@ window.FaceoffRoom = (() => {
   function flush() {
     timer = 0; if (!mine.rm) return; const m = message(), t = Date.now();
     for (const c of conns) if (c.open && (!c.dataChannel || c.dataChannel.bufferedAmount < 30000)) try { c.send(m); } catch (e) {}
-    if (!direct() && t - lastRelay > 55) { lastRelay = t; const best = relays.find(r => r.ready && t - r.useful < 3000); best ? best.send(m) : relays.forEach(r => r.send(m)); }
+    const many = mine.np > 2;
+    if ((many || !direct()) && t - lastRelay > (many ? 70 : 55)) { lastRelay = t; const best = relays.filter(r => r.ready && t - r.useful < 3000).slice(0, many ? 2 : 1); (best.length ? best : relays).forEach(r => r.send(m)); }
   }
   setInterval(() => {
     if (!mine.rm) return; const m = message(); relays.forEach(r => r.send(m)); for (const c of conns) if (c.open) try { c.send(m); } catch (e) {}

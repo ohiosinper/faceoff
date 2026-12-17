@@ -1,13 +1,13 @@
 # FACEOFF
 
-A 1v1 shooting game for phone and computer. Make a room, send the link to a friend, and fight for 120 seconds. No login needed.
+A shooting game for 2 to 4 players, on phone and computer. Make a room, send the link to your friends, and fight for 120 seconds. No login needed.
 
 **Play:** https://ohiosinper.github.io/faceoff/
 
 ## How it works
 
-- Each player has 100 HP. A knockout wins. Otherwise, whoever has more HP after 120 seconds wins.
-- Fighters: Zahi Boss, Mahi Boss, NPC Kutta, Bhitu Bilai. They differ only in looks.
+- Each player has 100 HP. Everyone fights for themselves. The last one standing wins. If 120 seconds run out, the most HP wins.
+- Fighters: Rizzler Zahi, Saddy Daddy, NPC Kutta, Bhitu Bilai. They differ only in looks.
 - Guns: Desert Eagle, Sniper, AK-47, Double Revolver.
 - Damage is highest on the head, then chest, belly, legs and feet.
 
