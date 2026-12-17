@@ -42,6 +42,7 @@ button.red{background:var(--red);color:#fff}button.plain{background:#fff}
     <form class="join" id="joinForm"><input id="code" maxlength="8" placeholder="Room code" aria-label="Room code" autocomplete="off" autocapitalize="characters"><button>Join</button></form>
     <button id="solo" class="plain" type="button">Practice against a bot</button>
     <p class="note" id="homeNote" role="status" hidden></p>
+    <p id="ver" style="text-align:center;color:#fff;font-size:14px"></p>
   </div>
 </main>
 
@@ -94,5 +95,21 @@ details ul{margin:6px 0 0;padding-left:20px}
 <section id="end" class="screen" hidden><div><h2 id="endTitle"></h2><p id="endWhy" style="font-size:20px;font-weight:700"></p></div>
 <div class="foot"><p id="endHp" class="num"></p><div class="row" style="justify-content:center"><button id="again" class="red" type="button">Play again</button><button id="quit" class="plain" type="button">Leave</button></div></div></section>
 
-<script src="peerjs.min.js"></script><script src="net.js?v=3"></script><script src="art.js?v=3"></script><script src="sound.js?v=3"></script><script src="game.js?v=3"></script>
+<script src="peerjs.min.js"></script><script src="net.js?v=4"></script><script src="art.js?v=4"></script><script src="sound.js?v=4"></script><script src="game.js?v=4"></script>
+<script>
+// Phones keep old copies of the page. Ask for the current version number and reload once if this copy is behind.
+// When releasing: raise the number here, in version.txt and in the ?v= of the scripts above.
+{
+  const V = '4', tag = document.getElementById('ver'); tag.textContent = 'Version ' + V;
+  const check = async () => {
+    if (document.getElementById('home').hidden && document.getElementById('prep').hidden) return;
+    try {
+      const r = await fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
+      const n = (await r.text()).trim(), q = new URLSearchParams(location.search); if (!/^\d+$/.test(n) || +n <= +V || q.get('u') === n) return;
+      const m = /^#room-([a-z0-9]{4,8})$/i.exec(location.hash); if (m) q.set('room', m[1]); q.set('u', n); location.replace(location.pathname + '?' + q);
+    } catch (e) {}
+  };
+  check(); document.addEventListener('visibilitychange', () => document.hidden || check());
+}
+</script>
 </body></html>
