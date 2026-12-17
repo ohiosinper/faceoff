@@ -16,6 +16,15 @@ const gunById = id => GUNS.find(g => g.id === id) || GUNS[0];
 // from the head down, each part takes less
 const ZONES = [['HEADSHOT', .7, 2], ['Chest', .45, 1], ['Belly', .32, .8], ['Legs', .1, .55], ['Foot', -1, .4]];
 
+// what they shout; the recordings are voice/<key>.mp3
+const LINES = [['win', 'Dure giye mor!'], ['hit1', 'Ne, mair kha!'], ['hit2', 'Ne, guli kha!'], ['hit3', 'Shahosh thakle shamne ay!'], ['t1', 'Kothay lukay asos?'], ['t2', 'Eidik ay!'], ['t3', 'Shahosh thakle shamne ash!'], ['t4', 'Ekebare bhore dibo!']];
+function speak(F, i) {
+  const L = LINES[i]; if (!L) return; F.say = L[1]; F.sayT = now() + 2000; Snd.voice(L[0], F.ch.id, F === G.me ? 1 : .9);
+  if (F === G.me) F.vo = [(F.vo ? F.vo[0] : 0) + 1, i];
+}
+function pickLine(F, from, n) { let i; do i = from + Math.floor(Math.random() * n); while (i === F.lastLine); F.lastLine = i; return i; }
+function taunt(F) { if (G.ph !== 'play' || F.dead || now() < (F.tauntAt || 0)) return; F.tauntAt = now() + 2300; F.talkAt = now() + 2300; speak(F, pickLine(F, 4, 4)); }
+
 // ---------- arena (mirrored left and right) ----------
 const map = { W: 2600, GY: 1000, plats: [], solids: [] };
 {
@@ -167,6 +176,7 @@ function moveBullets(dt) {
 }
 function onHit(A, D, z, dmg, x, y) {
   const head = z === 0, mine = A === G.me; D.hurt = 1;
+  if ((mine || G.mode === 'bot') && hp(D) > 0 && now() > (A.talkAt || 0)) { A.talkAt = now() + 3500; speak(A, pickLine(A, 1, 3)); }
   const dir = Math.sign(D.x - A.x) || 1;
   for (let i = 0; i < (head ? 22 : 12); i++) G.parts.push({ x, y, vx: dir * rnd(20, 330) + rnd(-90, 90), vy: rnd(-290, 70), g: 800, life: .6, max: .6, c: ['#ff4f5e', '#ff8a5c', '#ffd23f'][i % 3], r: rnd(2.5, 6) });
   G.parts.push({ t: 'ring', x, y, vx: 0, vy: 0, g: 0, life: .28, max: .28, c: '#fff', r: head ? 60 : 38 });
@@ -187,7 +197,7 @@ addEventListener('keydown', e => {
     if (/^(KeyW|ArrowUp|Space)$/.test(e.code)) inpt.jump = true;
     if (/^(KeyS|ArrowDown|KeyC)$/.test(e.code)) squatBtn();
     if (e.code === 'KeyE') inpt.hide = true; if (e.code === 'KeyR') inpt.reload = true;
-    if (e.code === 'KeyQ') scopeBtn();
+    if (e.code === 'KeyQ') scopeBtn(); if (e.code === 'KeyT' && G.me) taunt(G.me);
   }
   if (/^(Arrow|Space)/.test(e.code)) e.preventDefault();
 });
@@ -202,7 +212,7 @@ function buttons() {
   const W = view.W, H = view.H, p = view.pad, u = clamp(H / 390, .82, 1.25);
   return { u, aim: [W - p - 88 * u, H - 92 * u, 58 * u], joy: [p + 88 * u, H - 92 * u, 58 * u], list: [
     ['jump', 'Jump', W - p - 196 * u, H - 52 * u, 34 * u], ['squat', 'Squat', W - p - 216 * u, H - 130 * u, 30 * u],
-    ['hide', 'Hide', W - p - 168 * u, H - 196 * u, 32 * u], ['scope', 'Scope', W - p - 92 * u, H - 212 * u, 32 * u], ['reload', 'Reload', W - p - 22 * u, H - 190 * u, 27 * u]] };
+    ['hide', 'Hide', W - p - 168 * u, H - 196 * u, 32 * u], ['scope', 'Scope', W - p - 92 * u, H - 212 * u, 32 * u], ['reload', 'Reload', W - p - 22 * u, H - 190 * u, 27 * u], ['taunt', 'Taunt', p + 34 * u, H - 200 * u, 31 * u]] };
 }
 cv.addEventListener('pointerdown', e => {
   if (G.scr !== 'game') return; e.preventDefault();
@@ -211,11 +221,12 @@ cv.addEventListener('pointerdown', e => {
   inpt.touch = true; const B = buttons();
   for (const [id, , bx, by, r] of B.list) if (Math.hypot(x - bx, y - by) < r + 7) {
     inpt.btn[e.pointerId] = id;
-    if (id === 'jump') inpt.jump = true; else if (id === 'squat') squatBtn(); else if (id === 'hide') inpt.hide = true; else if (id === 'scope') scopeBtn(); else inpt.reload = true;
+    if (id === 'jump') inpt.jump = true; else if (id === 'squat') squatBtn(); else if (id === 'hide') inpt.hide = true; else if (id === 'scope') scopeBtn(); else if (id === 'taunt') taunt(G.me); else inpt.reload = true;
     return;
   }
-  if (x < view.W * .45) inpt.joy = { id: e.pointerId, ox: x, oy: y, x, y };
-  else { const [ax, ay, r] = B.aim, near = Math.hypot(x - ax, y - ay) < r * 1.5; inpt.aim = { id: e.pointerId, ox: near ? ax : x, oy: near ? ay : y, x, y, r }; }
+  if (x < view.W * .45) inpt.joy = inpt.joy || { id: e.pointerId, ox: x, oy: y, x, y };
+  // aiming and firing only start from a touch on the red stick itself
+  else { const [ax, ay, r] = B.aim; if (!inpt.aim && Math.hypot(x - ax, y - ay) <= r + 4) inpt.aim = { id: e.pointerId, ox: ax, oy: ay, x, y, r }; }
 });
 cv.addEventListener('pointermove', e => {
   const [x, y] = toLogical(e); if (e.pointerType === 'mouse') { inpt.mx = x; inpt.my = y; return; }
@@ -273,6 +284,7 @@ function botInput(B, P, dt) {
     if (b.t < 0) { const c = map.solids.filter(s => s.cover && s.y + s.h === map.GY && Math.abs(s.x - B.x) > 60 && Math.abs(s.x - P.x) > 230 && Math.abs(s.x - P.x) < 1000); const s = c[Math.floor(Math.random() * c.length)]; if (s) { b.x = P.x > s.x ? s.x - 18 : s.x + s.w + 18; b.mode = 'move'; b.t = 0; B.cr = false; } else b.t = 2; }
   }
   b.err = lerp(b.err, los ? .075 : .22, dt * .8); if (Math.random() < dt * 3) b.w = rnd(-1, 1);
+  if (Math.random() < dt / 11) taunt(B);
   const ta = Math.atan2(ty - sy, P.x - B.x) + (b.w || 0) * b.err, df = Math.atan2(Math.sin(ta - B.a), Math.cos(ta - B.a)); i.a = B.a + clamp(df, -5 * dt, 5 * dt);
   i.fire = b.see > .75 && d < 1200 && Math.abs(df) < .08 && (b.mode === 'move' ? Math.random() < .3 : b.up) && B.k < .3;
   if (B.gun.id === 'sniper') i.scope = b.mode === 'hold' && b.up;
@@ -292,8 +304,8 @@ async function connect() {
 function publish(full) {
   if (!Net.room || G.mode !== 'net') return;
   const p = { v: 1, rm: G.code, role: G.role, g: G.role === 'h' && Net.opp ? Net.opp.peer : null, nm: G.name, ch: G.ch, gun: G.gun, rd: G.rd, m: G.m, ph: G.ph, t: +((G.end - now()) / 1000).toFixed(2), res: G.role === 'h' && G.res ? G.res.net : null };
-  if (full && G.me) { const F = G.me; p.s = [+F.x.toFixed(1), +F.y.toFixed(1), Math.round(F.vx), Math.round(F.vy), +F.a.toFixed(3), +F.k.toFixed(2), F.gnd ? 1 : 0, F.scope ? 1 : 0, F.rel > 0 ? 1 : 0]; p.dd = F.dd; p.sh = F.shots; p.ht = F.hits; }
-  else { p.s = null; p.sh = null; p.ht = null; p.dd = G.me ? G.me.dd : 0; }
+  if (full && G.me) { const F = G.me; p.s = [+F.x.toFixed(1), +F.y.toFixed(1), Math.round(F.vx), Math.round(F.vy), +F.a.toFixed(3), +F.k.toFixed(2), F.gnd ? 1 : 0, F.scope ? 1 : 0, F.rel > 0 ? 1 : 0]; p.dd = F.dd; p.sh = F.shots; p.ht = F.hits; p.vo = F.vo || null; }
+  else { p.s = null; p.vo = null; p.sh = null; p.ht = null; p.dd = G.me ? G.me.dd : 0; }
   Net.room.presence(p).catch(() => {});
 }
 // If the room maker's tab was lost and both players arrived by link, one of them takes over as host.
@@ -325,6 +337,7 @@ function hear(p) {
   const O = G.opp; if (!O || p.m !== G.m || G.ph === 'lobby') return;
   O.dd = Math.max(O.dd, num(p.dd, 0, 0, 9999));
   if (Array.isArray(p.s)) { const s = p.s; O.net = { x: num(s[0], O.x, 0, map.W), y: num(s[1], O.y, -500, map.GY), vx: num(s[2], 0, -600, 600), vy: num(s[3], 0, -1400, 1400), a: num(s[4], 0, -9999, 9999), k: num(s[5], 0, 0, 1), gnd: !!s[6], rel: !!s[8], at: now() }; }
+  if (Array.isArray(p.vo) && num(p.vo[0], 0, 0, 1e9) > (O.seenV || 0)) { O.seenV = p.vo[0]; speak(O, Math.floor(num(p.vo[1], -1, -1, 7))); }
   if (Array.isArray(p.sh)) for (const s of p.sh.slice(-8)) if (Array.isArray(s) && num(s[0], 0, 0, 1e9) > O.seenS) { O.seenS = s[0]; O.hand ^= 1; shoot(O, num(s[1], O.x, 0, map.W), num(s[2], O.y, -500, 1100), num(s[3], 0, -9999, 9999), false); }
   if (Array.isArray(p.ht)) for (const h of p.ht.slice(-6)) if (Array.isArray(h) && num(h[0], 0, 0, 1e9) > O.seenH) { O.seenH = h[0]; onHit(O, G.me, Math.floor(num(h[1], 1, 0, 4)), Math.round(num(h[2], 0, 0, 200)), G.me.x, G.me.y - tall(G.me) * [.85, .6, .4, .2, .05][Math.floor(num(h[1], 1, 0, 4))]); }
 }
@@ -360,7 +373,7 @@ function showEnd() {
   const r = G.res, win = r.w === 'me'; show('end'); G.conf = []; G.endAt = now();
   $('endTitle').textContent = r.w === 'draw' ? 'It’s a draw' : nameOf(win ? G.me : G.opp) + ' wins!';
   $('endWhy').textContent = r.why === 'left' ? 'Your friend left the match.' : r.why === 'ko' ? (win ? 'Knockout. You took them down.' : r.w === 'draw' ? 'You knocked each other out.' : 'You were knocked out.') : r.w === 'draw' ? 'Time up with equal HP.' : win ? 'Time up. You had more HP left.' : 'Time up. You had less HP left.';
-  $('endHp').textContent = `${G.me.nm || 'You'} ${r.mine} HP, ${G.opp.nm || (G.mode === 'bot' ? 'bot' : 'friend')} ${r.theirs} HP`; Snd.play(r.w === 'opp' ? 'lose' : 'win');
+  $('endHp').textContent = `${G.me.nm || 'You'} ${r.mine} HP, ${G.opp.nm || (G.mode === 'bot' ? 'bot' : 'friend')} ${r.theirs} HP`; Snd.play(r.w === 'opp' ? 'lose' : 'win'); if (r.w !== 'draw') Snd.voice('win', (win ? G.me : G.opp).ch.id, 1, 1.1);
 }
 function tick(dt) {
   if (G.scr !== 'game' || !G.me) return;
@@ -416,6 +429,10 @@ function drawGame(t) {
     drawSoldier(g, pose(P, t), P.ch);
     if (P.hurt > .55) { g.globalAlpha = (P.hurt - .55) * 1.6; g.fillStyle = '#fff'; g.beginPath(); g.ellipse(P.x, P.y - tall(P) / 2, 30, tall(P) / 2 + 8, 0, 0, 7); g.fill(); g.globalAlpha = 1; }
     if (!P.dead) text(P === G.me ? P.nm || 'You' : nameOf(P), P.x, P.y - tall(P) - 30, 15, P === G.me ? '#9be33f' : '#ff8a94');
+  }
+  for (const P of [G.opp, G.me]) if (P.say && P.sayT > now() && !P.dead) {
+    g.font = F(19); const w = g.measureText(P.say).width + 24, y = P.y - tall(P) - 82;
+    shape(g, '#fff', g => { g.moveTo(P.x - 7, y + 30); g.lineTo(P.x, y + 43); g.lineTo(P.x + 9, y + 30); g.closePath(); }, 3); shape(g, '#fff', g => rr(g, P.x - w / 2, y, w, 33, 12), 3); g.fillStyle = '#fff'; g.fillRect(P.x - 6, y + 27, 14, 5); text(P.say, P.x, y + 17, 19, INK, 'center', 0);
   }
   for (const b of G.bullets) { const v = Math.hypot(b.vx, b.vy), dx = b.vx / v, dy = b.vy / v, far = Math.hypot(b.x - b.own.x, b.y - b.own.y); if (far < b.skip) continue; const L = Math.min(58, far - b.skip + 6); line(g, '#ff9a1f', 6, [[b.x - dx * L, b.y - dy * L], [b.x, b.y]]); line(g, '#fff8c9', 3, [[b.x - dx * L * .6, b.y - dy * L * .6], [b.x, b.y]]); }
   for (const p of G.parts) { const q = p.life / p.max; g.globalAlpha = Math.min(1, q * 1.6); if (p.t === 'ring') { g.strokeStyle = p.c; g.lineWidth = 6 * q; g.beginPath(); g.arc(p.x, p.y, p.r * (1 - q) + 6, 0, 7); g.stroke(); } else { g.fillStyle = p.c; g.beginPath(); g.arc(p.x, p.y, p.r * (p.t ? 1 : q), 0, 7); g.fill(); } } g.globalAlpha = 1;
@@ -546,7 +563,7 @@ $('share').onclick = () => navigator.share({ title: 'FACEOFF', text: 'Face me in
 $('full').hidden = !document.fullscreenEnabled;
 $('full').onclick = () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); };
 $('mute').textContent = Snd.muted ? 'Sound off' : 'Sound on'; $('mute').onclick = () => { $('mute').textContent = Snd.toggle() ? 'Sound off' : 'Sound on'; };
-$('howto').innerHTML = (inpt.touch ? ['Left stick: push a little to walk, all the way to run. Up jumps, down squats.', 'Right stick: aim. Push it to the edge to fire.', 'Hide runs you behind the nearest crate. Firing pops you up, then you duck again.'] : ['A and D move, hold Shift to run, W or Space jumps, S squats.', 'Mouse aims, left click fires, hold right click (or press Q) to scope in. R reloads.', 'E runs you behind the nearest crate. Firing pops you up, then you duck again.']).concat(['Squat, then jump, to drop through a wooden platform.', 'Head hurts most, then chest, belly, legs and feet.', 'Most HP after 120 seconds wins, unless someone is knocked out first.']).map(x => `<li>${x}</li>`).join('');
+$('howto').innerHTML = (inpt.touch ? ['Left stick: push a little to walk, all the way to run. Up jumps, down squats.', 'Red stick: touch it and drag to aim. Push it to the edge to fire. Touching anywhere else never fires.', 'Hide runs you behind the nearest crate. Firing pops you up, then you duck again.'] : ['A and D move, hold Shift to run, W or Space jumps, S squats.', 'Mouse aims, left click fires, hold right click (or press Q) to scope in. R reloads.', 'E runs you behind the nearest crate. Firing pops you up, then you duck again.']).concat([inpt.touch ? 'Taunt shouts at your friend. They hear it too.' : 'Press T to taunt. Your friend hears it too.', 'Squat, then jump, to drop through a wooden platform.', 'Head hurts most, then chest, belly, legs and feet.', 'Most HP after 120 seconds wins, unless someone is knocked out first.']).map(x => `<li>${x}</li>`).join('');
 function route() { const m = /^#room-([a-z0-9]{4,8})$/i.exec(location.hash) || /[?&]room=([a-z0-9]{4,8})(?:&|$)/i.exec(location.search); if (!m) return; const c = m[1].toLowerCase(); if (G.mode === 'net' && G.code === c) return; let h = ''; try { h = sessionStorage.getItem('bs-host'); } catch (e) {} openRoom(c, h === c ? 'h' : 'g'); }
 addEventListener('hashchange', route);
 setInterval(() => { if (G.mode === 'net' && G.scr === 'prep') { readPeers(); status(); } if (Net.gone && G.scr === 'prep') { status(); if (now() - Net.gone > 6000) { Net.opp = null; Net.gone = 0; publish(); } } }, 1000);

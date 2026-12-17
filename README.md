@@ -23,12 +23,14 @@ A 1v1 shooting game for phone and computer. Make a room, send the link to a frie
 | Aim and fire | Right stick, push to the edge to fire | Mouse, left click |
 | Scope | Scope | Right click or Q |
 | Reload | Reload | R |
+| Taunt | Taunt | T |
 
 ## Files
 
 - `game.js`: rules, arena, physics, bot, match flow. Gun stats are in the `GUNS` list at the top.
 - `art.js`: characters, guns and scenery.
 - `sound.js`: sound effects.
+- `voice/`: Bangla voice lines, made with the Coqui VITS `bn/custom/vits_female` speech model. To use your own voice, replace an mp3 and keep its name.
 - `net.js`: online rooms. Players meet through public MQTT relays (EMQX, HiveMQ, Eclipse) and switch to a direct connection when the network allows it, using [PeerJS](https://peerjs.com) (`peerjs.min.js`, MIT licence). Player names and moves pass through those relays, so don't use a private name.
 
 There is no build step. Each player's browser reports its own hits, so this is a game for friends, not a cheat-proof one.

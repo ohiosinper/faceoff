@@ -10,6 +10,18 @@ const Snd = (() => {
       noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     }
     if (ac.state !== 'running') ac.resume().catch(() => {});
+    decode();
+  }
+  // Bangla voice lines. One recording per line; each fighter plays it at their own pitch.
+  const raw = {}, voices = {}, PITCH = { zahi: .78, mahi: .87, kutta: .7, bilai: 1.28 }, talking = {};
+  for (const n of ['win', 'hit1', 'hit2', 'hit3', 't1', 't2', 't3', 't4']) fetch('voice/' + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (b) { raw[n] = b; if (ac) decode(); } }).catch(() => {});
+  function decode() { for (const n in raw) { const b = raw[n]; delete raw[n]; ac.decodeAudioData(b, a => { voices[n] = a; }, () => {}); } }
+  function voice(n, who, v = 1, dly = 0) {
+    if (!ok() || !voices[n]) return false;
+    try {
+      if (talking[who]) try { talking[who].stop(); } catch (e) {}
+      const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = voices[n]; s.playbackRate.value = PITCH[who] || 1; g.gain.value = 1.5 * v; s.connect(g); g.connect(out); s.start(ac.currentTime + dly); talking[who] = s; return true;
+    } catch (e) { return false; }
   }
   const ok = () => ac && ac.state === 'running' && !muted;
   function env(v, at, dur) { const g = ac.createGain(); g.gain.setValueAtTime(Math.max(v, .0002), at); g.gain.exponentialRampToValueAtTime(.0001, at + dur); g.connect(out); return g; }
@@ -43,6 +55,7 @@ const Snd = (() => {
   addEventListener('pointerdown', unlock, true); addEventListener('keydown', unlock, true); addEventListener('touchend', unlock, true);
   return {
     play(n, v = 1) { if (ok() && S[n] && v > .02) try { S[n](Math.min(1.2, v)); } catch (e) {} },
+    voice, get voices() { return Object.keys(voices).length; },
     get muted() { return muted; },
     toggle() { muted = !muted; unlock(); if (out) out.gain.value = muted ? 0 : .55; try { localStorage.setItem('bs-mute', muted ? '1' : '0'); } catch (e) {} return muted; }
   };
