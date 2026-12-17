@@ -2,7 +2,7 @@
 
 A 1v1 shooting game for phone and computer. Make a room, send the link to a friend, and fight for 120 seconds. No login needed.
 
-**Play:** https://shadmanislam1310-hash.github.io/faceoff/
+**Play:** https://ohiosinper.github.io/faceoff/
 
 ## How it works
 
