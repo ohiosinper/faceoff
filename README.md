@@ -23,7 +23,9 @@ A shooting game for 2 to 6 players, on phone and computer. Make a room, send the
 | Jump | Left stick up | W or Space |
 | Squat | Hold left stick down | S |
 | Hide behind cover | Hide | E |
-| Aim and fire | Right stick, push to the edge to fire | Mouse, left click |
+| Aim | Orange stick | Mouse |
+| Look around | Slide on the right side of the screen | Move the mouse |
+| Fire | Hold the red Fire button | Left click |
 | Scope | Sniper only: hold the aim | Right click or Q |
 | Reload | Reload | R |
 | Taunt | Taunt | T |

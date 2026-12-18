@@ -240,7 +240,7 @@ addEventListener('keydown', e => {
   if (/^(Arrow|Space)/.test(e.code)) e.preventDefault();
 });
 addEventListener('keyup', e => { if (KEY[e.code]) inpt.keys[KEY[e.code]] = 0; });
-const clearInput = () => { inpt.keys = {}; inpt.down = inpt.right = inpt.scope = inpt.jump = inpt.hide = inpt.reload = false; inpt.joy = inpt.aim = null; inpt.low = false; inpt.btn = {}; };
+const clearInput = () => { inpt.keys = {}; inpt.down = inpt.right = inpt.scope = inpt.jump = inpt.hide = inpt.reload = false; inpt.joy = inpt.aim = inpt.look = null; inpt.low = false; inpt.btn = {}; };
 addEventListener('blur', clearInput);
 function squatBtn() { if (G.me) { G.me.cr = !G.me.cr; G.me.hideTo = null; Snd.play('click', .5); } }
 function scopeBtn() { inpt.scope = !inpt.scope; Snd.play('scope'); }
@@ -249,7 +249,7 @@ const toLogical = e => view.rot ? [e.clientY, innerWidth - e.clientX] : [e.clien
 function buttons() {
   const W = view.W, H = view.H, p = view.pad, u = clamp(H / 390, .82, 1.25);
   return { u, aim: [W - p - 88 * u, H - 92 * u, 58 * u], joy: [p + 88 * u, H - 92 * u, 58 * u], list: [
-['hide', 'Hide', W - p - 194 * u, H - 72 * u, 36 * u], ['reload', 'Reload', W - p - 88 * u, H - 194 * u, 29 * u], ['taunt', 'Taunt', p + 34 * u, H - 200 * u, 31 * u]] };
+['fire', 'Fire', W - p - 208 * u, H - 206 * u, 44 * u], ['hide', 'Hide', W - p - 194 * u, H - 72 * u, 36 * u], ['reload', 'Reload', W - p - 88 * u, H - 194 * u, 29 * u], ['taunt', 'Taunt', p + 34 * u, H - 200 * u, 31 * u]] };
 }
 cv.addEventListener('pointerdown', e => {
   if (G.scr !== 'game') return; e.preventDefault();
@@ -258,20 +258,20 @@ cv.addEventListener('pointerdown', e => {
   inpt.touch = true; const B = buttons();
   for (const [id, , bx, by, r] of B.list) if (Math.hypot(x - bx, y - by) < r + 7) {
     inpt.btn[e.pointerId] = id;
-    if (id === 'hide') inpt.hide = true; else if (id === 'taunt') taunt(G.me); else inpt.reload = true;
+    if (id === 'hide') inpt.hide = true; else if (id === 'taunt') taunt(G.me); else if (id === 'reload') inpt.reload = true;
     return;
   }
   if (x < view.W * .45) inpt.joy = inpt.joy || { id: e.pointerId, ox: x, oy: y, x, y };
-  // aiming and firing only start from a touch on the red stick itself
-  else { const [ax, ay, r] = B.aim; if (!inpt.aim && Math.hypot(x - ax, y - ay) <= r + 4) inpt.aim = { id: e.pointerId, ox: ax, oy: ay, x, y, r, t: now() }; }
+  // the orange stick aims (it never fires); sliding anywhere else on the right side looks around
+  else { const [ax, ay, r] = B.aim; if (!inpt.aim && Math.hypot(x - ax, y - ay) <= r + 4) inpt.aim = { id: e.pointerId, ox: ax, oy: ay, x, y, r, t: now() }; else if (!inpt.look) inpt.look = { id: e.pointerId, ox: x, oy: y, x, y, bx: view.lx || 0, by: view.ly || 0 }; }
 });
 cv.addEventListener('pointermove', e => {
   const [x, y] = toLogical(e); if (e.pointerType === 'mouse') { inpt.mx = x; inpt.my = y; return; }
-  for (const s of [inpt.joy, inpt.aim]) if (s && s.id === e.pointerId) { s.x = x; s.y = y; }
+  for (const s of [inpt.joy, inpt.aim, inpt.look]) if (s && s.id === e.pointerId) { s.x = x; s.y = y; }
 });
 const up = e => {
   if (e.pointerType === 'mouse') { if (e.button === 2) inpt.right = false; else inpt.down = false; if (!e.buttons) inpt.right = inpt.down = false; return; }
-  if (inpt.joy && inpt.joy.id === e.pointerId) inpt.joy = null; if (inpt.aim && inpt.aim.id === e.pointerId) inpt.aim = null; delete inpt.btn[e.pointerId];
+  if (inpt.joy && inpt.joy.id === e.pointerId) inpt.joy = null; if (inpt.aim && inpt.aim.id === e.pointerId) inpt.aim = null; if (inpt.look && inpt.look.id === e.pointerId) inpt.look = null; delete inpt.btn[e.pointerId];
 };
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('contextmenu', e => e.preventDefault());
 const worldAt = (x, y) => [(x - view.W / 2) / view.s + view.x, (y - view.H / 2) / view.s + view.y];
@@ -298,9 +298,11 @@ function readInput() {
       if (d > R * .2) {
         let a = Math.atan2(dy, dx); const T = aimedAt(F, a);
         if (T && Math.abs(T[1]) < .1) a += T[1] * .55; // a light helping hand for thumbs
-        const cur = Math.atan2(Math.sin(a - F.a), Math.cos(a - F.a)); i.a = F.a + cur * (i.scope ? .25 : .6); i.fire = d > R * .72;
+        const cur = Math.atan2(Math.sin(a - F.a), Math.cos(a - F.a)); i.a = F.a + cur * (i.scope ? .25 : .6);
       }
-    } else if (i.mx) i.a = Math.abs(Math.cos(F.a)) > 0 && Math.sign(Math.cos(F.a)) !== Math.sign(i.mx) && now() - (F.lastShot || 0) > 700 && !i.scope && F.hideTo == null ? (i.mx > 0 ? 0 : Math.PI) : i.a;
+    }
+    i.fire = Object.values(inpt.btn).includes('fire');
+    if (!inpt.aim && i.mx) i.a = Math.abs(Math.cos(F.a)) > 0 && Math.sign(Math.cos(F.a)) !== Math.sign(i.mx) && now() - (F.lastShot || 0) > 700 && !i.scope && F.hideTo == null ? (i.mx > 0 ? 0 : Math.PI) : i.a;
   } else {
     i.mx = (inpt.keys.r ? 1 : 0) - (inpt.keys.l ? 1 : 0); i.run = !!inpt.keys.run; i.fire = inpt.down;
     const [wx, wy] = worldAt(inpt.mx, inpt.my), [sx, sy] = shoulder(F); if (Math.hypot(wx - sx, wy - sy) > 12) i.a = Math.atan2(wy - sy, wx - sx);
@@ -488,11 +490,14 @@ function tick(dt) {
   // camera
   // once you are out, the camera follows someone who is still fighting
   if (M.dead && G.ph === 'play' && !(G.watch && alive(G.watch))) G.watch = G.all.find(f => f !== M && alive(f)) || null;
-  const V = M.dead && G.watch || M, gun = V.gun, sc = V === M && M.scope && live, base = Math.max(view.H / 560, Math.min(view.W / 900, view.H / 430)) * (view.W < view.H ? .8 : 1);
+  const V = M.dead && G.watch || M, gun = V.gun, sc = V === M && M.scope && live, base = Math.max(view.H / 720, Math.min(view.W / 1180, view.H / 560)) * (view.W < view.H ? .8 : 1);  // zoomed out so you see more of the arena
   view.z = lerp(view.z || 1, sc ? gun.zoom : 1, Math.min(1, dt * 8)); view.s = base * view.z;
   // the lens reaches far, but settles on an enemy who is closer along the same line
   const T = sc ? aimedAt(M, M.a) : null, onLine = T && Math.abs(T[1]) < .2;
-  const ld = sc ? (onLine ? Math.min(gun.lead, T[2]) : gun.lead) : 110, tx = (view.ld = ld, V.x) + Math.cos(V.a) * ld, ty = V.y - 75 + Math.sin(V.a) * ld * (sc ? 1 : .6), hw = view.W / 2 / view.s, hh = view.H / 2 / view.s, q = Math.min(1, dt * 7);
+  // sliding on the screen moves the view; it drifts back to you after you let go
+  if (inpt.look) { const k = 1.6 / view.s; view.lx = clamp(inpt.look.bx - (inpt.look.x - inpt.look.ox) * k, -800, 800); view.ly = clamp(inpt.look.by - (inpt.look.y - inpt.look.oy) * k, -380, 380); }
+  else { const f = Math.exp(-dt * 1.4); view.lx = (view.lx || 0) * f; view.ly = (view.ly || 0) * f; }
+  const ld = sc ? (onLine ? Math.min(gun.lead, T[2]) : gun.lead) : 110, tx = (view.ld = ld, V.x) + Math.cos(V.a) * ld + (view.lx || 0), ty = V.y - 75 + Math.sin(V.a) * ld * (sc ? 1 : .6) + (view.ly || 0), hw = view.W / 2 / view.s, hh = view.H / 2 / view.s, q = Math.min(1, dt * 7);
   view.x = lerp(view.x, clamp(tx, Math.min(map.W / 2, hw - 80), Math.max(map.W / 2, map.W + 80 - hw)), q); view.y = lerp(view.y, Math.min(ty, map.GY + 125 - hh), q);
 }
 function fall(F, dt) { F.dead = Math.min(1, F.dead + dt * 3.2); F.vy += 2050 * dt; F.y += F.vy * dt; F.k = 0; F.hurt = 0; let y = map.GY; for (const b of [...map.solids, ...map.plats]) if (F.x + 10 > b.x && F.x - 10 < b.x + b.w && F.y - F.vy * dt <= b.y + 6) y = Math.min(y, b.y); if (F.y >= y) { F.y = y; F.vy = 0; } }
@@ -577,8 +582,8 @@ function pads() {
   const B = buttons(), M = G.me, held = Object.values(inpt.btn);
   const stick = ([x, y, r], s, col) => { const ox = s ? s.ox : x, oy = s ? s.oy : y; g.globalAlpha = .42; g.fillStyle = '#fff'; g.beginPath(); g.arc(ox, oy, r, 0, 7); g.fill(); g.globalAlpha = .9; g.strokeStyle = INK; g.lineWidth = 3; g.stroke(); let kx = ox, ky = oy; if (s) { const dx = s.x - ox, dy = s.y - oy, d = Math.hypot(dx, dy) || 1, m = Math.min(d, r); kx += dx / d * m; ky += dy / d * m; } shape(g, col, g => g.arc(kx, ky, r * .44, 0, 7), 3); g.globalAlpha = 1; return [kx, ky]; };
   const a = stick(B.joy, inpt.joy, '#ffc928'); if (!inpt.joy) text('Move', a[0], a[1], 13, INK, 'center', 0, 1);
-  const b = stick(B.aim, inpt.aim, '#ff4f5e'); text('Fire', b[0], b[1], 14, '#fff', 'center', 0, 1);
-  for (const [id, nm, x, y, r] of B.list) { const on = held.includes(id) || id === 'hide' && M.hideTo != null; g.globalAlpha = .9; shape(g, on ? '#ffc928' : '#fff', g => g.arc(x, y, r, 0, 7), 3); g.globalAlpha = 1; text(nm, x, y + 1, Math.max(12, r * .42), INK, 'center', 0, 1); }
+  const b = stick(B.aim, inpt.aim, '#ff8a3d'); text('Aim', b[0], b[1], 14, '#fff', 'center', 0, 1);
+  for (const [id, nm, x, y, r] of B.list) { const on = held.includes(id) || id === 'hide' && M.hideTo != null, fire = id === 'fire'; g.globalAlpha = .9; shape(g, fire ? (on ? '#c8203a' : '#ff4f5e') : on ? '#ffc928' : '#fff', g => g.arc(x, y, r, 0, 7), 3); g.globalAlpha = 1; text(nm, x, y + 1, Math.max(12, r * .42), fire ? '#fff' : INK, 'center', 0, 1); }
 }
 function drawEnd(t) {
   const { W, H } = view, r = G.res, win = !r.win ? G.me : r.win.team != null ? G.all.find(f => r.won(f) && !f.out && f.dead < 1 && hp(f) > 0) || G.all.find(r.won) : r.win, lost = G.all.filter(f => !(r.win ? r.won(f) : f === win)), e = (now() - G.endAt) / 1000;
@@ -690,7 +695,7 @@ $('share').onclick = () => navigator.share({ title: 'FACEOFF', text: 'Fight me i
 $('full').hidden = !document.fullscreenEnabled;
 $('full').onclick = () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); };
 $('mute').textContent = Snd.muted ? 'Sound off' : 'Sound on'; $('mute').onclick = () => { $('mute').textContent = Snd.toggle() ? 'Sound off' : 'Sound on'; };
-$('howto').innerHTML = (inpt.touch ? ['Left stick: push a little to walk, all the way to run. Push up to jump. Hold down to squat.', 'Red stick: touch it and drag to aim. Push it to the edge to fire. Touching anywhere else never fires.', 'The sniper scopes in by itself while you hold the aim.', 'Hide runs you behind the nearest crate. Firing pops you up, then you duck again.'] : ['A and D move, hold Shift to run, W or Space jumps, S squats.', 'Mouse aims, left click fires, hold right click (or press Q) to scope in. R reloads.', 'E runs you behind the nearest crate. Firing pops you up, then you duck again.']).concat([inpt.touch ? 'Taunt shouts at your friend. They hear it too.' : 'Press T to taunt. Your friend hears it too.', inpt.touch ? 'Pull the left stick down twice, quickly, to drop through a plank.' : 'Squat, then jump, to drop through a plank.', 'Head hurts most, then chest, belly, legs and feet.', 'Last one standing wins. If time runs out, the most HP wins.']).map(x => `<li>${x}</li>`).join('');
+$('howto').innerHTML = (inpt.touch ? ['Left stick: push a little to walk, all the way to run. Push up to jump. Hold down to squat.', 'Aim with the orange stick. Aiming never shoots.', 'Hold the red Fire button to shoot. Use another finger to aim at the same time.', 'Slide anywhere else on the right side to look around. The view comes back when you let go.', 'The sniper scopes in by itself while you hold the aim.', 'Hide runs you behind the nearest crate. Firing pops you up, then you duck again.'] : ['A and D move, hold Shift to run, W or Space jumps, S squats.', 'Mouse aims, left click fires, hold right click (or press Q) to scope in. R reloads.', 'E runs you behind the nearest crate. Firing pops you up, then you duck again.']).concat([inpt.touch ? 'Taunt shouts at your friend. They hear it too.' : 'Press T to taunt. Your friend hears it too.', inpt.touch ? 'Pull the left stick down twice, quickly, to drop through a plank.' : 'Squat, then jump, to drop through a plank.', 'Head hurts most, then chest, belly, legs and feet.', 'Last one standing wins. If time runs out, the most HP wins.']).map(x => `<li>${x}</li>`).join('');
 function route() { const m = /^#room-([a-z0-9]{4,8})$/i.exec(location.hash) || /[?&]room=([a-z0-9]{4,8})(?:&|$)/i.exec(location.search); if (!m) return; const c = m[1].toLowerCase(); if (G.mode === 'net' && G.code === c) return; let h = ''; try { h = sessionStorage.getItem('bs-host'); } catch (e) {} openRoom(c, h === c ? 'h' : 'g'); }
 addEventListener('hashchange', route);
 setInterval(() => { if (G.mode === 'net' && (G.scr === 'prep' || G.scr === 'end')) { readPeers(); status(); } }, 1000);
