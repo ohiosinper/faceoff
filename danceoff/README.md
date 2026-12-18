@@ -13,7 +13,9 @@ A Bollywood-style dance battle in a club, on phone and computer. Pick a dancer, 
 - Two dance duels, at 1:00 and 0:30: tap as fast as you can for 5 seconds. The winner gets 1,500.
 - Battles last 90 seconds, and the last 10 are double points. Pause opens Accept defeat.
 - Computer: tap on the beat with J, F or Enter, arrow keys for steps, Space for Moves and 1 to 4 to pick one.
-- Seven original tracks, including chill desi pop (Rangeen Shaam), lo-fi R&B (Lahore Lights) and desi trap (808 Dhamaal).
+- Nine original tracks, including chill desi pop (Rangeen Shaam), lo-fi R&B (Lahore Lights), desi trap (808 Dhamaal), Bangla folk fusion (Dotara Dhoom) and phonk (Phonk Fuchka). For a real hit, use Dance to your own song with a file on your phone (solo only).
+- Easy, Medium and Hard. On Easy a mistimed tap never costs hype. The game learns each phone's sound delay as you tap.
+- A How to play guide, in English and Bangla, opens before your first battle.
 
 ## Good to know
 

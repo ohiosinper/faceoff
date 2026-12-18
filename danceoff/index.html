@@ -39,6 +39,7 @@ label{display:grid;gap:4px;font-weight:700}
  <div class="who"><h1 id="cname">Bunty</h1><span class="sig">Signature: <b id="csig"></b></span><p id="cline"></p></div>
  <div id="cast" role="group" aria-label="Choose your dancer"></div>
  <div class="two"><button type="button" class="big hot" id="solo">Dance solo</button><button type="button" class="big" id="friends">Invite friends</button></div>
+ <button type="button" class="back" id="how1">How to play</button>
  <label>Dancer name<input type="text" id="name" maxlength="14" autocomplete="off" placeholder="Same as the dancer"></label>
 </section>
 <style>
@@ -52,12 +53,12 @@ label{display:grid;gap:4px;font-weight:700}
 #start{position:sticky;bottom:0;z-index:2}small.note{font-size:14px;line-height:1.35}
 </style>
 <section data-screen="song" hidden>
- <div><button type="button" class="back" id="back1">Change dancer</button><h2>Pick the track</h2></div>
+ <div class="row"><button type="button" class="back" id="back1">Change dancer</button><button type="button" class="back" id="how2">How to play</button></div><h2>Pick the track</h2>
  <div class="seg" id="diffs" role="group" aria-label="Rival level"></div>
  <div id="songs" role="group" aria-label="Songs"></div>
- <button type="button" id="own" aria-pressed="false"><i style="background:#fff"></i><b id="ownname">Dance to your own song</b><small id="ownmsg">Pick a song file from your phone.</small></button><input type="file" id="file" accept="audio/*,.mp3,.m4a,.wav,.ogg" hidden>
+ <button type="button" id="own" aria-pressed="false"><i style="background:#fff"></i><b id="ownname">Dance to your own song</b><small id="ownmsg">Any song saved on your phone, even the latest hits. Solo only.</small></button><input type="file" id="file" accept="audio/*,.mp3,.m4a,.wav,.ogg" hidden>
  <button type="button" class="big hot" id="start">Start the danceoff</button>
- <p>Tap the floor on the beat to build hype, up to x4 points. Swipe for a quick step. Catch the snacks the crowd throws. Every 3 seconds the Moves button reloads with big tricks. Two dance duels: tap as fast as you can. 90 seconds, last 10 are double points.</p>
+ <p>New here? Tap How to play above.</p>
 </section>
 <section data-screen="join" hidden>
  <div><button type="button" class="back" id="back2">Change dancer</button><h2>Dance with friends</h2></div>
@@ -106,6 +107,16 @@ claude-share{--claude-color:#fff;--claude-background:#3d0a24;--claude-radius:12p
 </style>
 <div id="hud" hidden><div id="scores"></div><div id="tug" hidden><div><b id="tn1"></b><span id="ts1"></span></div><div><b id="tn2"></b><span id="ts2"></span></div><i><u id="tu"></u></i></div><div class="bar"><button type="button" id="pause">Pause</button><span id="clock" role="timer" aria-label="Time left">1:30</span><span id="song"></span></div><div id="call" hidden>The crowd wants<b id="callt"></b></div></div>
 <div id="dock"><div id="opts" role="group" aria-label="Special moves" hidden></div><button type="button" id="pop" aria-expanded="false" aria-controls="opts"><span id="popt">…</span></button></div>
+<style>
+#howto{position:fixed;inset:0;background:rgba(34,4,15,.8);display:grid;place-items:center;padding:12px;z-index:5}#howto>div{background:var(--sun);border-radius:20px;border:4px solid var(--deep);width:min(640px,100%);max-height:calc(100dvh - 24px);overflow-y:auto;padding:18px 16px 16px;display:grid;gap:12px}
+#howto .row h2{flex:1}#howto ol{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:8px}#howto li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;align-items:center;background:#fff3cf;border-radius:14px;padding:8px 10px}#howto canvas{width:64px;height:64px}#howto li p{font-size:15px;line-height:1.3}
+#langs{display:flex;gap:4px}#langs button{min-height:40px;padding:0 10px;background:#e79f00;font-weight:700}#langs button[aria-pressed=true]{background:var(--ink);color:#fff}#howto .tip{font-size:15px;font-weight:700}
+</style>
+<div id="howto" hidden><div role="dialog" aria-labelledby="howh"><div class="row"><h2 id="howh" data-en="How to play" data-bn="কীভাবে খেলবে">How to play</h2><div id="langs"><button type="button" data-l="en">English</button><button type="button" data-l="bn">বাংলা</button></div></div>
+<ol><li><canvas data-i="tap" aria-hidden="true"></canvas><div><h3 data-en="Tap on the beat" data-bn="বিটে ট্যাপ করো">Tap on the beat</h3><p data-en="A ring shrinks around your dancer. Tap the floor when it meets the dotted circle. Good taps build hype: x2, x3, then x4 points." data-bn="তোমার ড্যান্সারের পায়ের কাছে একটা রিং ছোট হতে থাকে। রিংটা ডটেড বৃত্তে মিললেই ফ্লোরে ট্যাপ করো। ঠিক সময়ে ট্যাপ করলে হাইপ বাড়ে: x2, x3, সর্বোচ্চ x4 পয়েন্ট।">A ring shrinks around your dancer. Tap the floor when it meets the dotted circle. Good taps build hype: x2, x3, then x4 points.</p></div></li><li><canvas data-i="swipe" aria-hidden="true"></canvas><div><h3 data-en="Swipe for steps" data-bn="সোয়াইপ করে স্টেপ">Swipe for steps</h3><p data-en="Swipe left, right, up or down on the beat. Your dancer does a quick step for extra points." data-bn="বিটের সাথে বাঁয়ে, ডানে, উপরে বা নিচে সোয়াইপ করো। ড্যান্সার একটা স্টেপ দেবে, সাথে বাড়তি পয়েন্ট।">Swipe left, right, up or down on the beat. Your dancer does a quick step for extra points.</p></div></li><li><canvas data-i="moves" aria-hidden="true"></canvas><div><h3 data-en="Moves button" data-bn="Moves বাটন">Moves button</h3><p data-en="It fills up every 3 seconds. Open it and pick a big trick. The move the crowd asks for scores triple." data-bn="প্রতি ৩ সেকেন্ডে বাটনটা ভরে যায়। খুলে একটা বড় ট্রিক বেছে নাও। দর্শকেরা যে মুভ চাইছে সেটা দিলে তিনগুণ পয়েন্ট।">It fills up every 3 seconds. Open it and pick a big trick. The move the crowd asks for scores triple.</p></div></li><li><canvas data-i="snacks" aria-hidden="true"></canvas><div><h3 data-en="Catch the snacks" data-bn="স্ন্যাক ধরো">Catch the snacks</h3><p data-en="Tap what the crowd throws. Golgappa: points. Chai: Moves ready now. Star: hype. Mirchi: slows your rival." data-bn="দর্শকেরা যা ছুড়ে দেয় ট্যাপ করে ধরো। ফুচকা: পয়েন্ট। চা: Moves সাথে সাথে রেডি। তারা: হাইপ। মরিচ: প্রতিপক্ষ ধীর হয়ে যায়।">Tap what the crowd throws. Golgappa: points. Chai: Moves ready now. Star: hype. Mirchi: slows your rival.</p></div></li><li><canvas data-i="duel" aria-hidden="true"></canvas><div><h3 data-en="Dance duels" data-bn="ড্যান্স ডুয়েল">Dance duels</h3><p data-en="At 1:00 and 0:30, tap as fast as you can for 5 seconds. Win the duel for 1,500 points." data-bn="১:০০ আর ০:৩০ এ ৫ সেকেন্ড ধরে যত দ্রুত পারো ট্যাপ করো। ডুয়েল জিতলে ১,৫০০ পয়েন্ট।">At 1:00 and 0:30, tap as fast as you can for 5 seconds. Win the duel for 1,500 points.</p></div></li><li><canvas data-i="win" aria-hidden="true"></canvas><div><h3 data-en="How to win" data-bn="কীভাবে জিতবে">How to win</h3><p data-en="A battle lasts 90 seconds and the highest score wins. The last 10 seconds are double points." data-bn="একটা ব্যাটল ৯০ সেকেন্ডের, যার পয়েন্ট বেশি সে জিতবে। শেষ ১০ সেকেন্ডে পয়েন্ট দ্বিগুণ।">A battle lasts 90 seconds and the highest score wins. The last 10 seconds are double points.</p></div></li></ol>
+<p class="tip" data-en="Start on Easy. The game learns your phone's sound delay while you tap, so timing gets easier after a few beats." data-bn="প্রথমে Easy দিয়ে শুরু করো। তুমি ট্যাপ করতে থাকলে গেমটা নিজে থেকেই তোমার ফোনের সাউন্ডের দেরি ঠিক করে নেয়, তাই কয়েক বিট পরে টাইমিং সহজ হয়ে যায়।"></p>
+<p class="tip" data-en="On a computer: J, F or Enter on the beat, arrow keys for steps, Space for Moves, then 1 to 4." data-bn="কম্পিউটারে: বিটে J, F বা Enter; স্টেপের জন্য অ্যারো কী; Moves এর জন্য Space, তারপর ১ থেকে ৪।"></p>
+<button type="button" class="big hot" id="howgo">Got it</button></div></div>
 <div id="paused" hidden><div role="dialog" aria-label="Paused"><h2 id="ptitle">Chai break</h2><p id="pnote" hidden>The battle keeps going for everyone else.</p><button type="button" class="big hot" id="resume">Keep dancing</button><button type="button" class="big" id="defeat">Accept defeat</button><button type="button" class="big" id="restart">Start over</button><button type="button" class="big" id="quit">Pick another track</button></div></div>
 <script id="synth">
 /* ---------- SYNTH: every track is composed and generated here, no samples ---------- */
@@ -139,7 +150,15 @@ const SONGS = [
  { id:'dhamaal', name:'808 Dhamaal', tag:'Desi trap, bansuri and 808', bpm:140, swing:0, root:60, scale:'kafi', lead:'flute', lead2:'shehnai', beat:'trap', chill:true, comp:'rhodes',
    form:'IABKABKBB', color:'#f43f5e', chords:[0,0,5,6],
    A:['7.....5.7.8.7...','4.....3.4.5.4...','7.....8.9.a.9.8.','7.5.4.3.4.......'],
-   B:['b.a.9.7.9.a.9...','7.5.4.3.4.5.4...','b.a.9.7.9.a.b.c.','a.9.7.5.4.......'] } ];
+   B:['b.a.9.7.9.a.9...','7.5.4.3.4.5.4...','b.a.9.7.9.a.b.c.','a.9.7.5.4.......'] },
+ { id:'dotara', name:'Dotara Dhoom', tag:'Bangla folk fusion, dotara and khol', bpm:108, swing:.1, root:62, scale:'khamaj', lead:'tumbi', lead2:'flute', beat:'folk', chill:true, comp:'guitar',
+   form:'IABKABB', color:'#22c55e', chords:[0,0,3,4],
+   A:['0.2.4.5.4.2.0...','2.4.5.7.5.4.2...','4.5.7.9.7.5.4.2.','5.4.2.1.0.......'],
+   B:['7-7-9-7-5-4-5---','4-4-5-4-2-0-2---','7-7-9-a-9-7-5-4-','5-4-2-1-0-------'] },
+ { id:'phonk', name:'Phonk Fuchka', tag:'Phonk cowbells and heavy 808', bpm:130, swing:0, root:53, scale:'bhairavi', lead:'cowbell', lead2:'cowbell', beat:'phonk', chill:true,
+   form:'IABKABKBB', color:'#8b5cf6', chords:[0,0,5,6],
+   A:['7.7.5.7..8.7.5..','4.4.3.4..5.4.3..','7.7.5.7..8.a.8..','7.5.4.3.4.......'],
+   B:['c.a.8.7.8.a.8.7.','7.5.4.3.4.5.7...','c.a.8.7.8.a.c.e.','c.a.8.7.5.......'] } ];
 
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 function deg2midi(s, d){ const k = SCALES[s.scale]; return s.root + k[((d % 7) + 7) % 7] + 12 * Math.floor(d / 7); }
@@ -197,6 +216,7 @@ function makeNote(kind, f, dur, prev){
   const P = 1 / SR;
   if (kind === 'guitar'){ const n = Math.max(2, Math.round(SR / f)), buf = new Float32Array(n); let lp = 0, p = 0; for (let i = 0; i < n; i++){ lp += (noise() - lp) * .5; buf[i] = lp; } const sec = .7;
     return shot(sec, t => { const q = (p + 1) % n, v = (buf[p] + buf[q]) * .4985; const o = buf[p]; buf[p] = v; p = q; return o * 1.3 * Math.min(1, (sec - t) * 20); }); }
+  if (kind === 'cowbell'){ const sec = .3; return shot(sec, t => (Math.sign(Math.sin(2 * Math.PI * f * t)) * .5 + Math.sign(Math.sin(2 * Math.PI * f * 1.48 * t)) * .5) * Math.exp(-t * 11) * Math.min(1, t * 900) * .55); }
   if (kind === 'rhodes'){ const sec = Math.max(.35, dur) + .35; return shot(sec, t => { const e = Math.exp(-t * 1.7), w = 2 * Math.PI * f * t; return (Math.sin(w + 1.2 * Math.exp(-t * 7) * Math.sin(w * 7)) * .8 + .25 * Math.sin(2 * w)) * e * (1 + .12 * Math.sin(t * 30)) * Math.min(1, t * 300) * Math.min(1, (sec - t) * 12) * .7; }); }
   if (kind === 'tumbi' || kind === 'sitar'){
     const n = Math.max(2, Math.round(SR / f)), buf = new Float32Array(n), long = kind === 'sitar', sec = long ? Math.max(.5, dur + .25) : .34; let lp = 0;
@@ -219,6 +239,8 @@ function makeNote(kind, f, dur, prev){
 const BEATS = { // 16 steps per bar
   indie:{ soft:'x.....x...x.....', rim:'....x.......x...', snap:'....x.......x...', hat:'x.x.x.x.x.x.x.x.', shk:'.x.x.x.x.x.x.x.x' },
   lofi:{ soft:'x......x..x.....', snare:'....x.......x...', hat:'x.x.x.x.x.xxx.x.', rim:'..........x....x' },
+  folk:{ dha:'x.......x.......', ge:'x..x..x...x.....', na:'..x...x...x...x.', shk:'x.x.x.x.x.x.x.x.', clap:'....x.......x...' },
+  phonk:{ kick:'x..x..x...x..x..', clap:'....x.......x...', snare:'....x.......x...', hat:'..x...x...x...x.' },
   trap:{ soft:'x.........x.....', clap:'........x.......', snare:'........x.......', hat:'x.x.x.x.x.x.x.x.' },
   bhangra:{ dha:'x.....x.x...x...', na:'..xx.xx..x.xx.x.', jing:'x.x.x.x.x.x.x.x.', clap:'....x.......x...' , ge:'x.........x.....' },
   club:{ kick:'x...x...x...x...', clap:'....x.......x...', hat:'..x...x...x...x.', na:'...x..x..x..x.xx', ge:'......x.......x.' , tin:'x..x..x...x..x..' },
@@ -243,9 +265,9 @@ async function renderSong(s){
     if ((quiet || intro) && !s.chill){ put(kit.hoi, stepTime(s, b * 16 + 8), .7, .2); wet(kit.hoi, stepTime(s, b * 16 + 8), .35); }
     // bass
     const cr = deg2midi(s, s.chords[bi]) - 24 - (s.chords[bi] > 3 ? 12 : 0);
-    const bp = { bhangra:'x..x..x...x.x...', club:'..x...x...x...x.', disco:'x.o.x.o.x.o.x.o.', tasha:'x..x..x.x..x..o.', indie:'x.....x...x.....', lofi:'x......x..x.....', trap:'' }[s.beat];
+    const bp = { bhangra:'x..x..x...x.x...', club:'..x...x...x...x.', disco:'x.o.x.o.x.o.x.o.', tasha:'x..x..x.x..x..o.', folk:'x..x..x...x.....', phonk:'', indie:'x.....x...x.....', lofi:'x......x..x.....', trap:'' }[s.beat];
     if (!(quiet && bi < 2)) for (let i = 0; i < 16; i++) if (bp[i] !== '.')put(bass(mtof(cr + (bp[i] === 'o' ? 12 : 0))), stepTime(s, b * 16 + i), .5);
-    if (s.beat === 'trap' && !(quiet && bi < 2)) for (const [i, len] of [[0, 9], [10, 6]]) put(sub808(mtof(cr), len * 15 / s.bpm), stepTime(s, b * 16 + i), .62);
+    if ((s.beat === 'trap' || s.beat === 'phonk') && !(quiet && bi < 2)) for (const [i, len] of s.beat === 'trap' ? [[0, 9], [10, 6]] : [[0, 3], [3, 3], [6, 4], [10, 3], [13, 3]]) put(sub808(mtof(cr), len * 15 / s.bpm), stepTime(s, b * 16 + i), .62);
     if (s.comp === 'guitar'){ const tones = [0, 2, 4, 7, 4, 2, 4, 9]; for (let i = 0; i < 16; i += 2) put(note('guitar', mtof(deg2midi(s, s.chords[bi] + tones[i / 2]) - 12), .3), stepTime(s, b * 16 + i), intro && b < 2 ? .22 : .3, ((i / 2) % 2 - .5) * .7);
       for (const [j, d] of [0, 2, 4].entries()) put(note('rhodes', mtof(deg2midi(s, s.chords[bi] + d) - 12), 60 / s.bpm * 3.6), stepTime(s, b * 16), .1, (j - 1) * .5); }
     if (s.comp === 'rhodes') for (const at of s.beat === 'trap' ? [0] : [0, 10]) for (const [j, d] of [0, 2, 4, 6].entries()) put(note('rhodes', mtof(deg2midi(s, s.chords[bi] + d) - 12), 60 / s.bpm * (s.beat === 'trap' ? 3.5 : at ? 1.4 : 2.3)), stepTime(s, b * 16 + at) + j * .012, s.beat === 'trap' ? .09 : .13, (j - 1.5) * .4);
@@ -257,7 +279,7 @@ async function renderSong(s){
   const ev = songEvents(s), step = 15 / s.bpm; let prev = 0;
   for (const [i, e] of ev.entries()){
     const kind = e.sec === 'A' ? s.lead : s.lead2, f = mtof(deg2midi(s, e.d)), up = kind === 'tumbi' ? 2 : 1, a = note(kind, f * up, e.len * step, prev && prev * up), t = stepTime(s, e.st);
-    const g = { tumbi:.5, sitar:.5, reed:.36, shehnai:.33, saw:.42, flute:.5, rhodes:.42, guitar:.5 }[kind];
+    const g = { tumbi:.5, sitar:.5, reed:.36, shehnai:.33, saw:.42, flute:.5, rhodes:.42, guitar:.5, cowbell:.32 }[kind];
     put(a, t, g); wet(a, t, g * .4);
     if (e.si > 4 && e.sec === 'B' && !s.chill){ const h = note(s.lead === 'shehnai' ? 'sitar' : s.lead, f * 2, e.len * step); put(h, t, .2, .5); } // second time: octave double
     prev = f; if (i % 12 === 0) await tick();
@@ -564,9 +586,9 @@ const ARTIFACT_URL = '';            // filled in for the claude.ai copy; other c
 const inClaude = !!(window.claude && window.claude.use);
 const store = { get(k, d){ try { return localStorage.getItem('danceoff.' + k) ?? d; } catch { return d; } }, set(k, v){ try { localStorage.setItem('danceoff.' + k, v); } catch {} } };
 const OWN = 99;
-const DIFF = ['Chill rival', 'Sharp rival', 'Full masala'];
+const DIFF = ['Easy', 'Medium', 'Hard'];
 const me = { name: store.get('name', ''), char: Math.min(5, Math.max(0, +store.get('char', 0) || 0)) };
-const G = { screen:'pick', song:0, diff:+store.get('diff', 0) || 0, custom:null, mode:'solo', players:[], bpm:104, off:0, paused:false, t:0, beat:0, playing:false };
+const G = { bias:Math.max(-.06, Math.min(.35, +store.get('bias', .04) || .04)), screen:'pick', song:0, diff:+store.get('diff', 0) || 0, custom:null, mode:'solo', players:[], bpm:104, off:0, paused:false, t:0, beat:0, playing:false };
 let W = 0, H = 0, dpr = 1, st = {};
 
 /* sound */
@@ -634,7 +656,7 @@ function perform(p, id, remote){ const s = SPECIALS[id]; if (!s) return; p.sp = 
   if (p.me){ G.gold = s.gold ? 0 : Math.min(4, G.gold + (again ? 0 : 1)); sfx('hot', .45); sfx('cheer', ask ? 1 : again ? .12 : .45); if (ask || p.streak % 4 === 0) djSay(s.gold ? 'tadka' : 'hot'); else if (again) djSay('miss'); club.flash = ask || s.gold ? .9 : .35; const at = spotOf(p); burst(at.x, at.y - at.h * .6, ask ? 60 : 26, ask ? HUE : ['#ff9a1f', '#ffc93c', '#ff2e7e']); send(true); } else { sfx('hot', .22); sfx('cheer', .18); }
   hud(); }
 function hitOthers(by){ for (const q of G.players) if (q !== by){ q.smoke = 3; if (q.me){ q.rel += 2; closePop(); G.pops.push({ p:q, txt:'Mirchi in the eyes!', sub:'Your button is slower', c:'#ff8a5f', t:1.5 }); } else if (q.cpu >= 0) q.rel += 2; } G.shake = 1; }
-function cpuStep(p, dt){ if (p.rel > 0 || p.sp){ p.wait = [2.6, 1.5, .6][G.diff] * (.4 + Math.random()); return; } if ((p.wait -= dt) > 0) return; p.gold = (p.gold || 0) + 1; let id; if (G.diff > 0 && p.gold > 6){ id = GOLD; p.gold = 0; } else if (G.req && p.reqK !== G.req.k && Math.random() < [.3, .55, .85][G.diff]) id = G.req.id; else do id = Math.floor(Math.random() * GOLD); while (p.last.includes(id) && Math.random() < .5 + G.diff * .25); perform(p, id); }
+function cpuStep(p, dt){ if (p.rel > 0 || p.sp){ p.wait = [4, 1.8, .7][G.diff] * (.4 + Math.random()); return; } if ((p.wait -= dt) > 0) return; p.gold = (p.gold || 0) + 1; let id; if (G.diff > 0 && p.gold > 6){ id = GOLD; p.gold = 0; } else if (G.req && p.reqK !== G.req.k && Math.random() < [.15, .5, .85][G.diff]) id = G.req.id; else do id = Math.floor(Math.random() * GOLD); while (p.last.includes(id) && Math.random() < .5 + G.diff * .25); perform(p, id); }
 
 
 /* ---------- BEAT TAPS: tap the floor on the beat, swipe for a step ---------- */
@@ -642,15 +664,16 @@ const drop = h => Math.max(0, (Math.floor(h / 6) - 1) * 6);
 const mult = p => 1 + Math.min(3, Math.floor(p.hype / 6));
 function float(x, y, txt, c, big){ G.floats.push({ x, y, txt, c, t:1, big }); if (G.floats.length > 12) G.floats.shift(); }
 function groove(dir){ const p = G.me; if (G.screen !== 'play' || G.paused || G.over || !G.ready || G.t < 0) return; if (duelLive()) return mash();
-  const nb = Math.round(G.beat), off = Math.abs(G.beat - nb), at = spotOf(p), q = off < .14 ? 0 : off < .26 ? 1 : 2, again = nb === p.tapB; G.hint = 0;
-  if (q === 2 || again){ if (p.hype >= 6) float(at.x, at.y - at.h * .25, 'Hype down!', '#ff7d8f'); else float(at.x, at.y - at.h * .25, again ? 'Too fast' : 'Off beat', '#ff9aa9'); p.hype = drop(p.hype); sfx('miss', .18); hud(); return; }
+  const bb = G.beat - G.bias * G.bpm / 60, nb = Math.round(bb), sgn = bb - nb, off = Math.abs(sgn), at = spotOf(p), q = off < .18 ? 0 : off < .34 ? 1 : 2, again = nb === p.tapB; G.hint = 0;
+  if (off < .45 && !again){ G.bias = Math.max(-.06, Math.min(.35, G.bias + sgn * 60 / G.bpm * .15)); G.biasN = (G.biasN || 0) + 1; if (G.biasN % 8 === 0) store.set('bias', G.bias.toFixed(3)); } // learn this phone's sound delay
+  if (q === 2 || again){ if (p.hype >= 6 && G.diff) float(at.x, at.y - at.h * .25, 'Hype down!', '#ff7d8f'); else float(at.x, at.y - at.h * .25, again ? 'Too fast' : 'Off beat', '#ff9aa9'); if (G.diff) p.hype = drop(p.hype); sfx('miss', .18); hud(); return; }
   const before = mult(p); p.tapB = nb; p.hype++; if (!q) p.perfect++; const m = mult(p); p.topMult = Math.max(p.topMult, m); let pts = (q ? 15 : 30) * m * (G.final ? 2 : 1);
   if (dir !== undefined){ pts += 40 * m * (G.final ? 2 : 1); const pool = LANEMOVES[dir]; setMove(p, pool[(p.count + nb) % pool.length], G.beat); p.fsUntil = G.beat + 2; }
   p.score += pts; p.pop = 1; sfx('hit', q ? .25 : .45); float(at.x, at.y - at.h * .25, (q ? 'Good' : 'Perfect') + (dir !== undefined ? ' step' : '') + ' +' + pts, q ? '#8ff5e0' : '#ffe27a');
   if (m > before){ float(at.x, at.y - at.h * .55, 'Hype x' + m + '!', '#ff2e7e', true); sfx('cheer', .25 + m * .1); if (m === 4) djSay('hot'); burst(at.x, at.y - at.h * .4, 20, HUE); }
   if (!q) burst(at.x, at.y, 6, ['#ffe27a', '#fff']); send(); hud(); }
-function cpuGroove(p){ if (G.over || duelLive()) return; const nb = Math.floor(G.beat); if (nb === p.tapB) return; p.tapB = nb; if (Math.random() < [.86, .93, .97][G.diff]){ p.hype++; p.score += (Math.random() < .5 ? 30 : 15) * mult(p) * (G.final ? 2 : 1); p.pop = .6; } else p.hype = drop(p.hype); p.topMult = Math.max(p.topMult, mult(p)); if (nb % 4 === 0) hud(); }
-function hypeDecay(){ const p = G.me, b = Math.floor(G.beat); if (b > p.tapB + 1 && b > G.decayB && p.hype > 0){ G.decayB = b; p.hype = Math.max(0, p.hype - 3); hud(); } }
+function cpuGroove(p){ if (G.over || duelLive()) return; const nb = Math.floor(G.beat); if (nb === p.tapB) return; p.tapB = nb; if (Math.random() < [.55, .86, .96][G.diff]){ p.hype++; p.score += (Math.random() < .5 ? 30 : 15) * mult(p) * (G.final ? 2 : 1); p.pop = .6; } else p.hype = drop(p.hype); p.topMult = Math.max(p.topMult, mult(p)); if (nb % 4 === 0) hud(); }
+function hypeDecay(){ const p = G.me, b = Math.floor(G.beat); if (b > p.tapB + 1 && b > G.decayB && p.hype > 0){ G.decayB = b; p.hype = Math.max(0, p.hype - (G.diff ? 3 : 1)); hud(); } }
 
 /* ---------- CROWD THROWS: snacks fly over the floor, tap to catch ---------- */
 const ITEMS = [
@@ -662,7 +685,7 @@ function catchAt(x, y){ const r = Math.max(44, Math.min(60, W * .11)); for (cons
 function grab(p, it, x, y){ it.gone = true; const I = ITEMS[it.k], m = mult(p); p.catches++; burst(x, y, 22, ['#ffc93c', '#ff2e7e', '#fff']);
   if (I.id === 'golgappa') p.score += 200 * m * (G.final ? 2 : 1); else if (I.id === 'chai') p.rel = 0; else if (I.id === 'star') p.hype += 6; else { p.pk = (p.pk || 0) + 1; hitOthers(p); }
   if (p.me){ float(x, y, I.say + (I.id === 'golgappa' ? ' +' + 200 * m * (G.final ? 2 : 1) : ''), '#ffe27a', true); sfx('cheer', .35); sfx('hit', .5); send(true); } else float(x, y, p.name + ' grabbed it!', '#ff9aa9'); hud(); }
-function itemsStep(){ if (G.mode !== 'solo') return; for (const it of G.items) if (!it.gone && G.t > it.cpuAt && it.cpuAt < it.t0 + it.d - .2){ it.cpuAt = 1e9; const cpu = G.players.find(p => p.cpu >= 0); if (cpu && it.cpuRoll < [.3, .5, .7][G.diff]){ const [x, y] = itemXY(it, G.t); grab(cpu, it, x, y); } } }
+function itemsStep(){ if (G.mode !== 'solo') return; for (const it of G.items) if (!it.gone && G.t > it.cpuAt && it.cpuAt < it.t0 + it.d - .2){ it.cpuAt = 1e9; const cpu = G.players.find(p => p.cpu >= 0); if (cpu && it.cpuRoll < [.12, .35, .65][G.diff]){ const [x, y] = itemXY(it, G.t); grab(cpu, it, x, y); } } }
 function drawItem(c, k, x, y, r, t){ c.save(); c.translate(x, y); c.rotate(Math.sin(t * 5) * .25); c.lineWidth = 4; c.strokeStyle = '#22040f'; const id = ITEMS[k].id;
   if (id === 'golgappa'){ c.fillStyle = '#e0a04a'; c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#f6cf8a'; c.beginPath(); c.ellipse(-r * .3, -r * .35, r * .35, r * .2, -.5, 0, 7); c.fill(); c.fillStyle = '#7a3d0e'; c.beginPath(); c.ellipse(0, -r * .1, r * .32, r * .22, 0, 0, 7); c.fill(); }
   else if (id === 'chai'){ c.fillStyle = '#fff3cf'; c.beginPath(); c.moveTo(-r * .7, -r * .5); c.lineTo(r * .7, -r * .5); c.lineTo(r * .5, r * .75); c.lineTo(-r * .5, r * .75); c.closePath(); c.fill(); c.stroke(); c.fillStyle = '#b8732f'; c.fillRect(-r * .62, -r * .5, r * 1.24, r * .3); c.strokeStyle = '#fff'; c.lineWidth = 3; for (const s of [-1, 1]){ c.beginPath(); c.moveTo(s * r * .25, -r * .7); c.quadraticCurveTo(s * r * .45 + Math.sin(t * 9) * 4, -r * 1.1, s * r * .2, -r * 1.4); c.stroke(); } }
@@ -677,7 +700,7 @@ const duelLive = () => { const d = duelNow(); return !!d && d.ph === 'mash'; };
 function mash(){ const p = G.me; p.du++; p.pop = 1; sfx('hit', .3); if (p.du % 4 === 0) send(); }
 function duelStep(dt){ const d = duelNow(); if (!d){ if (G.duel && !G.duel.paid) settle(); return; }
   if (!G.duel || G.duel.k !== d.k){ G.duel = { k:d.k, paid:false }; for (const p of G.players) p.du = 0; closePop(); sfx('cheer', .6); club.flash = .7; }
-  if (d.ph === 'mash') for (const p of G.players) if (p.cpu >= 0){ p.duAcc = (p.duAcc || 0) + dt * [5.5, 7.5, 9.5][G.diff] * (.85 + Math.random() * .3); while (p.duAcc >= 1){ p.duAcc--; p.du++; p.pop = .8; } }
+  if (d.ph === 'mash') for (const p of G.players) if (p.cpu >= 0){ p.duAcc = (p.duAcc || 0) + dt * [3.5, 6.5, 9.2][G.diff] * (.85 + Math.random() * .3); while (p.duAcc >= 1){ p.duAcc--; p.du++; p.pop = .8; } }
   if (d.ph === 'end' && !G.duel.paid && G.t > d.d + DUEL_LEN + .8) settle(); }
 function settle(){ const D = G.duel; D.paid = true; const top = Math.max(...G.players.map(p => p.du)); if (!top) return; const winners = G.players.filter(p => p.du === top), prize = winners.length > 1 ? 750 : 1500;
   for (const p of G.players){ const at = spotOf(p); if (winners.includes(p)){ if (p.me || p.cpu >= 0){ p.score += prize; p.duels++; } p.mood = 'hot'; p.moodT = 2; float(at.x, at.y - at.h * 1.1, (p.me ? 'Duel won!' : p.name + ' won the duel') + ' +' + prize, '#ffe27a', true); } else { p.smoke = 1.2; } }
@@ -746,7 +769,7 @@ function frame(now){ requestAnimationFrame(frame); const dt = Math.min(.05, (now
 
 /* input */
 const DIRKEY = { ArrowLeft:0, ArrowDown:1, ArrowUp:2, ArrowRight:3 };
-addEventListener('keydown', e => { if (G.screen !== 'play') return; if (e.key === 'Escape') return popOpen ? closePop() : pause(); if (e.key in DIRKEY || /^(j|f|J|F|Enter)$/.test(e.key)){ e.preventDefault(); if (!e.repeat) groove(DIRKEY[e.key]); return; } if (e.key === ' '){ e.preventDefault(); if (!e.repeat) togglePop(); } else if (/^[1-4]$/.test(e.key)){ if (!popOpen) togglePop(); if (popOpen) choose(G.opts[+e.key - 1]); } });
+addEventListener('keydown', e => { if (!$('howto').hidden && e.key === 'Escape') return $('howgo').click(); if (G.screen !== 'play') return; if (e.key === 'Escape') return popOpen ? closePop() : pause(); if (e.key in DIRKEY || /^(j|f|J|F|Enter)$/.test(e.key)){ e.preventDefault(); if (!e.repeat) groove(DIRKEY[e.key]); return; } if (e.key === ' '){ e.preventDefault(); if (!e.repeat) togglePop(); } else if (/^[1-4]$/.test(e.key)){ if (!popOpen) togglePop(); if (popOpen) choose(G.opts[+e.key - 1]); } });
 let down = null;
 cv.addEventListener('pointerdown', e => { if (G.screen !== 'play') return; e.preventDefault(); audio(); if (popOpen) return closePop(); if (G.ready && G.t >= 0 && !G.over && catchAt(e.clientX, e.clientY)) return; if (duelLive()) return mash(); down = { x:e.clientX, y:e.clientY, at:performance.now(), beat:G.beat }; });
 cv.addEventListener('pointerup', e => { if (!down || G.screen !== 'play') return; const d = down; down = null; const dx = e.clientX - d.x, dy = e.clientY - d.y, far = Math.hypot(dx, dy) > 34 && performance.now() - d.at < 500, keep = G.beat; G.beat = d.beat; groove(far ? (Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 0 : 3) : (dy > 0 ? 1 : 2)) : undefined); G.beat = keep; });
@@ -824,15 +847,26 @@ function leaveRoom(){ net.close(); G.mode = 'solo'; G.lob = null; document.body.
 /* buttons */
 const on = (id, fn) => $(id).addEventListener('click', fn);
 $('name').value = me.name; $('name').addEventListener('input', e => { me.name = e.target.value.slice(0, 14); store.set('name', me.name); });
-on('solo', () => { G.mode = 'solo'; show('song'); preview(G.song); }); on('friends', () => { audio(); show('join'); if (invited && !G.usedInvite){ G.usedInvite = true; enterRoom(invited[1], false); } }); on('back1', () => { stopMusic(); previewN++; show('pick'); }); on('back2', () => show('pick')); on('start', soloStart);
+function howIcons(){ for (const c of document.querySelectorAll('#howto canvas[data-i]')){ const x = c.getContext('2d'), i = c.dataset.i, w = c.width = c.height = 120; x.lineJoin = 'round'; x.lineCap = 'round';
+  if (i === 'tap'){ x.strokeStyle = '#ffc31f'; x.lineWidth = 4; x.setLineDash([7, 7]); x.beginPath(); x.ellipse(60, 80, 34, 9, 0, 0, 7); x.stroke(); x.setLineDash([]); x.strokeStyle = '#ff2e7e'; x.lineWidth = 6; x.beginPath(); x.ellipse(60, 80, 52, 14, 0, 0, 7); x.stroke(); x.fillStyle = '#3d0a24'; x.beginPath(); x.arc(60, 40, 15, 0, 7); x.fill(); x.fillStyle = '#ff2e7e'; x.font = '26px Shrikhand, serif'; x.textAlign = 'center'; x.fillText('x4', 96, 34); }
+  if (i === 'swipe'){ x.strokeStyle = '#3d0a24'; x.lineWidth = 7; for (const [a, b, c2, d] of [[60, 60, 20, 60], [60, 60, 100, 60], [60, 60, 60, 20], [60, 60, 60, 100]]){ x.beginPath(); x.moveTo(a, b); x.lineTo(c2, d); x.stroke(); const an = Math.atan2(d - b, c2 - a); x.beginPath(); x.moveTo(c2, d); x.lineTo(c2 - 12 * Math.cos(an - .6), d - 12 * Math.sin(an - .6)); x.moveTo(c2, d); x.lineTo(c2 - 12 * Math.cos(an + .6), d - 12 * Math.sin(an + .6)); x.stroke(); } x.fillStyle = '#ff2e7e'; x.beginPath(); x.arc(60, 60, 10, 0, 7); x.fill(); }
+  if (i === 'moves'){ x.fillStyle = '#22040f'; x.beginPath(); x.arc(60, 60, 50, 0, 7); x.fill(); x.fillStyle = '#ffc31f'; x.beginPath(); x.moveTo(60, 60); x.arc(60, 60, 45, -Math.PI / 2, Math.PI * 1.1); x.fill(); x.fillStyle = '#ff2e7e'; x.beginPath(); x.arc(60, 60, 35, 0, 7); x.fill(); x.fillStyle = '#fff'; x.font = '19px Shrikhand, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('Moves', 60, 61); }
+  if (i === 'snacks') [[0, 32, 36], [1, 88, 36], [2, 32, 88], [3, 88, 88]].forEach(([k, a, b]) => drawItem(x, k, a, b, 20, 0));
+  if (i === 'duel'){ x.fillStyle = '#22040f'; rrect(x, 8, 48, 104, 26, 12); x.fill(); x.fillStyle = '#ffc31f'; rrect(x, 12, 52, 96, 18, 9); x.fill(); x.fillStyle = '#ff2e7e'; rrect(x, 12, 52, 62, 18, 9); x.fill(); x.fillStyle = '#3d0a24'; x.font = '20px Shrikhand, serif'; x.textAlign = 'center'; x.fillText('Tap tap!', 60, 34); x.fillText('5s', 60, 102); }
+  if (i === 'win'){ x.fillStyle = '#e0304f'; rrect(x, 18, 32, 84, 50, 14); x.fill(); x.fillStyle = '#fff'; x.font = '28px Shrikhand, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('1:30', 60, 58); x.fillStyle = '#3d0a24'; x.font = '800 17px "Baloo 2", sans-serif'; x.fillText('Last 10s x2', 60, 104); } } }
+function howTo(then){ G.afterHow = then || null; $('howto').hidden = false; $('howgo').textContent = then ? (lang === 'bn' ? 'বুঝেছি, শুরু করো!' : "Got it, let's dance") : (lang === 'bn' ? 'বুঝেছি' : 'Got it'); howIcons(); $('howgo').focus({ preventScroll:true }); $('howto').firstElementChild.scrollTop = 0; }
+let lang = store.get('lang', 'en'); function setLang(l){ lang = l; store.set('lang', l); document.querySelectorAll('[data-en]').forEach(e => e.textContent = e.dataset[l] || e.dataset.en); document.querySelectorAll('#langs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === l)); if (!$('howto').hidden) $('howgo').textContent = G.afterHow ? (l === 'bn' ? 'বুঝেছি, শুরু করো!' : "Got it, let's dance") : (l === 'bn' ? 'বুঝেছি' : 'Got it'); }
+$('langs').onclick = e => { const b = e.target.closest('button'); if (b) setLang(b.dataset.l); };
+on('howgo', () => { $('howto').hidden = true; store.set('seen', 1); const f = G.afterHow; G.afterHow = null; if (f) f(); }); for (const id of ['how1', 'how2']) on(id, () => howTo());
+on('solo', () => { G.mode = 'solo'; show('song'); preview(G.song); }); on('friends', () => { audio(); show('join'); if (invited && !G.usedInvite){ G.usedInvite = true; enterRoom(invited[1], false); } }); on('back1', () => { stopMusic(); previewN++; show('pick'); }); on('back2', () => show('pick')); on('start', () => +store.get('seen', 0) ? soloStart() : howTo(soloStart));
 on('own', () => $('file').click()); $('file').addEventListener('change', e => { loadOwn(e.target.files[0]); e.target.value = ''; });
 on('make', () => enterRoom(Array.from({ length:4 }, () => CODE[Math.floor(Math.random() * CODE.length)]).join(''), true)); on('join', () => enterRoom($('jcode').value, false)); $('jcode').addEventListener('keydown', e => { if (e.key === 'Enter') enterRoom($('jcode').value, false); });
 on('copy', () => { const t = $('link').value; const ok = () => { $('copy').textContent = 'Copied'; setTimeout(() => $('copy').textContent = 'Copy link', 1600); }; const no = () => { $('link').select(); $('copy').textContent = 'Select and copy'; }; navigator.clipboard ? navigator.clipboard.writeText(t).then(ok, no) : no(); });
-on('go', () => { if (net.host() && net.list().length > 1){ setTimeout(() => net.set({ cd:0 }), 3000); net.set({ g:G.song, d:G.diff, go:Math.max(Date.now(), G.go + 1), cd:1 }); } }); on('leave', leaveRoom);
+on('go', () => { if (!+store.get('seen', 0)) return howTo(() => $('go').click()); if (net.host() && net.list().length > 1){ setTimeout(() => net.set({ cd:0 }), 3000); net.set({ g:G.song, d:G.diff, go:Math.max(Date.now(), G.go + 1), cd:1 }); } }); on('leave', leaveRoom);
 on('pop', togglePop); on('pause', pause); on('resume', () => { $('paused').hidden = true; if (G.paused){ G.paused = false; ac.resume(); } }); on('defeat', surrender); on('quit', quit); on('restart', () => { $('paused').hidden = true; G.paused = false; ac.resume(); soloStart(); });
 on('again', () => G.mode === 'room' ? toLobby() : soloStart()); on('change', () => { if (G.mode === 'room') return leaveRoom(); stopMusic(); show('pick'); });
 
-buildPick(); buildSongs(); layout(); show('pick'); if (inClaude) $('accessnote').hidden = false;
+buildPick(); buildSongs(); setLang(lang); layout(); show('pick'); if (inClaude) $('accessnote').hidden = false;
 /* opened from a friend's link */
 const invited = /^#room-([a-z0-9]{4,6})$/i.exec(location.hash); if (invited){ $('jcode').value = invited[1].toUpperCase(); $('friends').textContent = 'Join room ' + invited[1].toUpperCase(); $('friends').classList.add('hot'); $('solo').classList.remove('hot'); }
 document.fonts?.ready.then(() => { club.key = ''; }); requestAnimationFrame(frame);
