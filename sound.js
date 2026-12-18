@@ -14,7 +14,7 @@ const Snd = (() => {
   }
   // Bangla voice lines. One recording per line; each fighter plays it at their own pitch.
   const raw = {}, voices = {}, PITCH = { zahi: .88, mahi: .97, aunty: 1.1, manik: .92, kutta: .84, bilai: 1.2 }, talking = {};
-  for (const n of ['win', 'hit1', 'hit2', 'hit3', 't1', 't2', 't3', 't4', 't5', 't6', 't7', 'huh']) fetch('voice/' + n + '.mp3?v=20').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (b) { raw[n] = b; if (ac) decode(); } }).catch(() => {});
+  for (const n of ['win', 'hit1', 'hit2', 'hit3', 't1', 't2', 't3', 't4', 't5', 't6', 't7', 'huh', 'lose']) fetch('voice/' + n + '.mp3?v=22').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (b) { raw[n] = b; if (ac) decode(); } }).catch(() => {});
   function decode() { for (const n in raw) { const b = raw[n]; delete raw[n]; ac.decodeAudioData(b, a => { voices[n] = a; }, () => {}); } }
   // each fighter's voice gets its own colour, and some put a sound of their own before a taunt
   const lfo = (hz, depth, to, at) => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = hz; g.gain.value = depth; o.connect(g); g.connect(to); o.start(at); o.stop(at + 6); };

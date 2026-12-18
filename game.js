@@ -434,8 +434,8 @@ function showEnd() {
   const who = f => (f === G.me ? f.nm || 'You' : nameOf(f)) + ' ' + r.hp[f.id];
   $('endHp').textContent = G.teams ? TEAMS.slice(0, G.all.length / 2).map((t, i) => [t[0], G.all.filter(f => f.tm === i)]).sort((a, b) => b[1].reduce((s, f) => s + r.hp[f.id], 0) - a[1].reduce((s, f) => s + r.hp[f.id], 0)).map(([n, fs]) => n + ': ' + fs.map(who).join(', ')).join('  ·  ') + ' HP'
     : G.all.slice().sort((a, b) => r.hp[b.id] - r.hp[a.id]).map(f => who(f) + ' HP').join(', ');
-  // the win recording has its own drums and crowd; the plain tunes are for draws, or if it could not load
-  if (!W || !Snd.voice('win', 'party', win ? 1 : .8, .15)) Snd.play(W && !win ? 'lose' : 'win');
+  // winners hear the win recording (drums and crowd), losers hear "dheeetteri"; the plain tunes are for draws, or if a recording could not load
+  if (!W || !Snd.voice(win ? 'win' : 'lose', 'party', 1, .15)) Snd.play(W && !win ? 'lose' : 'win');
 }
 function tick(dt) {
   if (G.scr !== 'game' || !G.me) return;
