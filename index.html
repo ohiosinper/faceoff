@@ -4,7 +4,7 @@
 <title>FACEOFF</title>
 <meta name="description" content="A free shooting game for 2 to 6 players. Make a room, send the link, pick a fighter and a gun, and hide behind cover for 120 seconds.">
 <meta property="og:title" content="FACEOFF">
-<meta property="og:type" content="website"><meta property="og:url" content="https://ohiosinper.github.io/faceoff/"><meta property="og:image:secure_url" content="https://ohiosinper.github.io/faceoff/share-v2.jpg"><meta property="og:site_name" content="FACEOFF">
+<meta property="og:type" content="website"><meta property="og:image:secure_url" content="https://ohiosinper.github.io/faceoff/share-v2.jpg"><meta property="og:site_name" content="FACEOFF">
 <meta property="og:image" content="https://ohiosinper.github.io/faceoff/share-v2.jpg"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="FACEOFF: Rizzler Zahi and Saddy Waddy pointing guns at each other">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://ohiosinper.github.io/faceoff/share-v2.jpg">
@@ -106,12 +106,12 @@ details ul{margin:6px 0 0;padding-left:20px}
 <section id="end" class="screen" hidden><div><h2 id="endTitle"></h2><p id="endWhy" style="font-size:20px;font-weight:700"></p></div>
 <div class="foot"><p id="endHp" class="num"></p><div class="row" style="justify-content:center"><button id="again" class="red" type="button">Play again</button><button id="quit" class="plain" type="button">Leave</button></div></div></section>
 
-<script src="peerjs.min.js"></script><script src="net.js?v=23"></script><script src="art.js?v=23"></script><script src="sound.js?v=23"></script><script src="game.js?v=23"></script>
+<script src="peerjs.min.js"></script><script src="net.js?v=24"></script><script src="art.js?v=24"></script><script src="sound.js?v=24"></script><script src="game.js?v=24"></script>
 <script>
 // Phones keep old copies of the page. Ask for the current version number and reload once if this copy is behind.
 // When releasing: raise the number here, in version.txt and in the ?v= of the scripts above.
 {
-  const V = '23', tag = document.getElementById('ver'); tag.textContent = 'Version ' + V;
+  const V = '24', tag = document.getElementById('ver'); tag.textContent = 'Version ' + V;
   const check = async () => {
     if (document.getElementById('home').hidden && document.getElementById('prep').hidden) return;
     try {
