@@ -415,10 +415,11 @@ function tryStart() {
   startMatch(n, MATCH + COUNT, [[Net.id, G.ch, G.gun, G.name, at[0], tm && tm[0]], ...Net.list.map((o, i) => [o.peer, o.presence.ch, o.presence.gun, cleanName(o.presence.nm), at[i + 1], tm && tm[i + 1]])]);
 }
 // players-so-far board: each browser is counted once, the first time it starts a match (free Abacus counter; nothing else is sent)
-const COUNTER = 'https://abacus.jasoncameron.dev/%s/ohiosinper.github.io/faceoff-players', live = location.hostname !== 'localhost';
+// EARLIER: players from before the counter existed (Version 27), as estimated by the game's creator
+const EARLIER = 10, COUNTER = 'https://abacus.jasoncameron.dev/%s/ohiosinper.github.io/faceoff-players', live = location.hostname !== 'localhost';
 function players(hit) {
   if (!live) return;
-  const show = d => { const v = d && d.value; if (Number.isInteger(v) && v >= 0) { $('pc').textContent = v.toLocaleString('en'); $('board').hidden = false; } };
+  const show = d => { const v = d && d.value; if (Number.isInteger(v) && v >= 0) { $('pc').textContent = (v + EARLIER).toLocaleString('en'); $('board').hidden = false; } };
   // the service's own way for web pages: it answers by calling a function of ours (no cross-site rules in the way)
   const cb = 'foCount' + Math.random().toString(36).slice(2), s = document.createElement('script');
   window[cb] = d => { show(d); delete window[cb]; s.remove(); };

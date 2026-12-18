@@ -36,6 +36,6 @@ A shooting game for 2 to 6 players, on phone and computer. Make a room, send the
 - `voice/`: taunts, hits and the win line. Hindi taunt: Piper `hi_IN-priyamvada` voice (dataset by AI4Bharat, CC BY-NC-SA 4.0, so keep this game free). English taunt: Piper `en_US-libritts_r` voice (LibriTTS-R, CC BY 4.0). Bangla lines, made with the Coqui VITS `bn/custom/vits_female` speech model, then reshaped into a shout. To use your own voice, replace an mp3 and keep its name.
 - `net.js`: online rooms. Players meet through public MQTT relays (EMQX, HiveMQ, Eclipse) and switch to a direct connection when the network allows it, using [PeerJS](https://peerjs.com) (`peerjs.min.js`, MIT licence). Player names and moves pass through those relays, so don't use a private name.
 
-The home screen shows how many players have played so far. Each browser is counted once, the first time it starts a match, on a free [Abacus](https://abacus.jasoncameron.dev) counter. No names or other details are sent.
+The home screen shows how many players have played so far. Each browser is counted once, the first time it starts a match, on a free [Abacus](https://abacus.jasoncameron.dev) counter. No names or other details are sent. The number shown adds 10 players from before the counter existed (`EARLIER` in `game.js`).
 
 There is no build step. Each player's browser reports its own hits, so this is a game for friends, not a cheat-proof one.
