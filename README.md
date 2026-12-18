@@ -9,7 +9,7 @@ A shooting game for 2 to 4 players, on phone and computer. Make a room, send the
 ## How it works
 
 - Each player has 100 HP. Everyone fights for themselves. The last one standing wins. If 120 seconds run out, the most HP wins.
-- Fighters: Rizzler Zahi, Saddy Waddy, NPC Kutta, Bhitu Bilai. They differ only in looks.
+- Fighters: Rizzler Zahi, Saddy Waddy, Gulshan Aunty, NPC Kutta, Bhitu Bilai. They differ only in looks.
 - Guns: Desert Eagle, Sniper, AK-47, Double Revolver.
 - Damage is highest on the head, then chest, belly, legs and feet.
 
@@ -32,7 +32,7 @@ A shooting game for 2 to 4 players, on phone and computer. Make a room, send the
 - `game.js`: rules, arena, physics, bot, match flow. Gun stats are in the `GUNS` list at the top.
 - `art.js`: characters, guns and scenery.
 - `sound.js`: sound effects.
-- `voice/`: Bangla voice lines, made with the Coqui VITS `bn/custom/vits_female` speech model, then reshaped into a shout. To use your own voice, replace an mp3 and keep its name.
+- `voice/`: taunts, hits and the win line. Hindi taunt: Piper `hi_IN-priyamvada` voice (dataset by AI4Bharat, CC BY-NC-SA 4.0, so keep this game free). English taunt: Piper `en_US-libritts_r` voice (LibriTTS-R, CC BY 4.0). Bangla lines, made with the Coqui VITS `bn/custom/vits_female` speech model, then reshaped into a shout. To use your own voice, replace an mp3 and keep its name.
 - `net.js`: online rooms. Players meet through public MQTT relays (EMQX, HiveMQ, Eclipse) and switch to a direct connection when the network allows it, using [PeerJS](https://peerjs.com) (`peerjs.min.js`, MIT licence). Player names and moves pass through those relays, so don't use a private name.
 
 There is no build step. Each player's browser reports its own hits, so this is a game for friends, not a cheat-proof one.

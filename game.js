@@ -17,13 +17,13 @@ const gunById = id => GUNS.find(g => g.id === id) || GUNS[0];
 const ZONES = [['HEADSHOT', .7, 2], ['Chest', .45, 1], ['Belly', .32, .8], ['Legs', .1, .55], ['Foot', -1, .4]];
 
 // what they shout; the recordings are voice/<key>.mp3
-const LINES = [['win', 'Bongoboltu more nai!'], ['hit1', 'Ne, mair kha!'], ['hit2', 'Ne, guli kha!'], ['hit3', 'Shahosh thakle shamne ay!'], ['t1', 'Kothay lukay asos?'], ['t2', 'Eidik ay!'], ['t3', 'Shahosh thakle shamne ash!'], ['t4', 'Ekebare bhore dibo!'], ['t5', 'Apa abar ashbe!']];
+const LINES = [['win', 'Bongoboltu more nai!'], ['hit1', 'Ne, mair kha!'], ['hit2', 'Ne, guli kha!'], ['hit3', 'Shahosh thakle shamne ay!'], ['t1', 'Kothay lukay asos?'], ['t2', 'Eidik ay!'], ['t3', 'Shahosh thakle shamne ash!'], ['t4', 'Ekebare bhore dibo!'], ['t5', 'Apa abar ashbe!'], ['t6', 'Teri aukaad ab me dikha dungi!'], ['t7', 'Wow, what a beauty!']];
 function speak(F, i) {
   const L = LINES[i]; if (!L) return; F.say = L[1]; F.sayT = now() + 2000; Snd.voice(L[0], F.ch.id, F === G.me ? 1 : .9);
   if (F === G.me) F.vo = [(F.vo ? F.vo[0] : 0) + 1, i];
 }
 function pickLine(F, from, n) { let i; do i = from + Math.floor(Math.random() * n); while (i === F.lastLine); F.lastLine = i; return i; }
-function taunt(F) { if (G.ph !== 'play' || F.dead || now() < (F.tauntAt || 0)) return; F.tauntAt = now() + 2300; F.talkAt = now() + 2300; speak(F, pickLine(F, 4, 5)); }
+function taunt(F) { if (G.ph !== 'play' || F.dead || now() < (F.tauntAt || 0)) return; F.tauntAt = now() + 2300; F.talkAt = now() + 2300; speak(F, pickLine(F, 4, 7)); }
 
 // ---------- arena (mirrored left and right) ----------
 const map = { W: 3400, GY: 1000, plats: [], solids: [] };
@@ -125,8 +125,8 @@ function step(F, i, dt, enemy) {
   stride(F, dt);
   // gun
   F.cool -= dt; F.bloom = Math.max(0, F.bloom - dt * .22);
-  if (F.rel > 0) { F.rel -= dt; if (F.rel <= 0) { F.ammo = g.mag; if (F === G.me) Snd.play('ready'); } }
-  else if ((i.reload && F.ammo < g.mag) || F.ammo <= 0 && F.cool < .1) { F.rel = g.rel; if (F === G.me) Snd.play('reload'); }
+  if (F.rel > 0) { F.rel -= dt; if (F.rel <= 0) { F.ammo = g.mag; } }
+  else if ((i.reload && F.ammo < g.mag) || F.ammo <= 0 && F.cool < .1) { F.rel = g.rel; Snd.play('reload', F === G.me ? 1 : vol(F.x) * .55, g.id); }
   else if (i.fire && F.cool <= 0 && F.ammo > 0 && (F.k < .3 || squat)) {
     F.ammo--; F.cool = g.rate; F.hand ^= 1;
     const move = (F.gnd ? Math.abs(F.vx) / 345 * .03 : .05), sp = (g.spread * (i.scope ? .08 : 1) + F.bloom * (i.scope ? .5 : 1) + move) * (g.id === 'sniper' && i.scope ? .25 : 1);
@@ -372,7 +372,7 @@ function hear(o) {
     else if (p.ph === 'over' && Array.isArray(p.res)) { const h = p.res[2] && typeof p.res[2] === 'object' ? p.res[2] : {}, left = {}; for (const f of G.all) left[f.id] = num(h[f.id], 0, 0, 100); finish(G.all.find(f => f.id === p.res[0]) || null, ['ko', 'time', 'left'].includes(p.res[1]) ? p.res[1] : 'time', left); }
   }
   if (Array.isArray(p.s)) { const s = p.s; O.net = { x: num(s[0], O.x, 0, map.W), y: num(s[1], O.y, -500, map.GY), vx: num(s[2], 0, -600, 600), vy: num(s[3], 0, -1400, 1400), a: num(s[4], 0, -9999, 9999), k: num(s[5], 0, 0, 1), gnd: !!s[6], rel: !!s[8], at: now() }; }
-  if (Array.isArray(p.vo) && num(p.vo[0], 0, 0, 1e9) > (O.seenV || 0)) { O.seenV = p.vo[0]; speak(O, Math.floor(num(p.vo[1], -1, -1, 8))); }
+  if (Array.isArray(p.vo) && num(p.vo[0], 0, 0, 1e9) > (O.seenV || 0)) { O.seenV = p.vo[0]; speak(O, Math.floor(num(p.vo[1], -1, -1, 10))); }
   if (Array.isArray(p.sh)) for (const s of p.sh.slice(-8)) if (Array.isArray(s) && num(s[0], 0, 0, 1e9) > O.seenS) { O.seenS = s[0]; O.hand ^= 1; shoot(O, num(s[1], O.x, 0, map.W), num(s[2], O.y, -500, 1100), num(s[3], 0, -9999, 9999), false); }
   if (Array.isArray(p.ht)) for (const h of p.ht.slice(-6)) if (Array.isArray(h) && num(h[0], 0, 0, 1e9) > O.seenH) { O.seenH = h[0]; const D = G.all.find(f => f.id === h[5]), z = Math.floor(num(h[1], 1, 0, 4)); if (D && D !== O) onHit(O, D, z, Math.round(num(h[2], 0, 0, 200)), D.x, D.y - tall(D) * [.85, .6, .4, .2, .05][z]); }
 }
@@ -381,7 +381,7 @@ function remote(O, dt) {
     const age = Math.min(.12, (now() - n.at) / 1000), tx = n.x + n.vx * age, ty = n.gnd ? n.y : Math.min(map.GY, n.y + n.vy * age), q = Math.min(1, dt * 16);
     if (Math.hypot(tx - O.x, ty - O.y) > 220) { O.x = tx; O.y = ty; } else { O.x = lerp(O.x, tx, q); O.y = lerp(O.y, ty, Math.min(1, dt * 22)); }
     O.a += Math.atan2(Math.sin(n.a - O.a), Math.cos(n.a - O.a)) * Math.min(1, dt * 20); O.k = lerp(O.k, n.k, q); O.vx = n.vx; O.gnd = n.gnd; O.f = Math.cos(O.a) >= 0 ? 1 : -1;
-    if (n.rel) O.rel = O.rel > 0 ? O.rel - dt : O.gun.rel; else O.rel = 0;
+    if (n.rel) { if (!O.relS) { O.relS = 1; Snd.play('reload', vol(O.x) * .55, O.gun.id); } O.rel = O.rel > 0 ? O.rel - dt : O.gun.rel; } else { O.rel = 0; O.relS = 0; }
   }
   stride(O, dt);
 }
@@ -555,10 +555,10 @@ function drawEnd(t) {
 }
 function drawHome(t) {
   const { W, H } = view; drawSky(g, W, H, t * 12, t); const a = $('home').children[0].getBoundingClientRect().bottom, b = $('home').children[1].getBoundingClientRect().top, room = b - a;
-  const s = Math.min((room - 16) / 118, W / 400, 3), gy = room > 120 ? b - 8 : H * .9;
+  const s = Math.min((room - 16) / 118, W / 460, 3), gy = room > 120 ? b - 8 : H * .9;
   g.fillStyle = '#9be33f'; g.fillRect(0, gy, W, H); g.fillStyle = '#5fb52f'; g.fillRect(0, gy + 9, W, 12); g.fillStyle = '#c4573f'; g.fillRect(0, gy + 21, W, H);
-  if (room < 120) return; const G4 = ['ak47', 'revolver', 'deagle', 'sniper'];
-  [2, 0, 1, 3].forEach((ci, i) => { const f = i < 2 ? 1 : -1, x = W / 2 + (i - 1.5) * 92 * s; g.save(); g.translate(x, gy + 2); g.scale(s, s); drawSoldier(g, { x: 0, y: 0, f, a: f > 0 ? -.5 + Math.sin(t + i) * .1 : Math.PI + .5 + Math.sin(t + i) * .1, gun: G4[ci], t: t + i }, CHARS[ci]); g.restore(); });
+  if (room < 120) return; const G4 = ['ak47', 'revolver', 'deagle', 'sniper', 'deagle'];
+  [2, 0, 4, 1, 3].forEach((ci, i) => { const f = i < 3 ? 1 : -1, x = W / 2 + (i - 2) * 80 * s; g.save(); g.translate(x, gy + 2); g.scale(s, s); drawSoldier(g, { x: 0, y: 0, f, a: f > 0 ? -.5 + Math.sin(t + i) * .1 : Math.PI + .5 + Math.sin(t + i) * .1, gun: G4[ci], t: t + i }, CHARS[ci]); g.restore(); });
 }
 let prev = now();
 function frame() {
