@@ -8,6 +8,8 @@ const CHARS = [
     suit: '#dcc193', suitHi: '#f2deb6', pants: '#cdb080', shirt: '#4a2740', tie: '#f0c24a', shoe: '#7a4526', hat: '#e6cfa2', band: '#5b2c4c', lens: '#4c1f3f', frame: '#3a2118', hair: '#3b2117' },
   { id: 'aunty', name: 'Gulshan Aunty', tag: 'Silk saree, designer shades, zero chill. Shoots you, then asks about your CGPA. 💅', bg: '#ff6fae', skin: '#e8a77a', shade: '#c98457',
     saree: true, pants: '#c4166b', blouse: '#f2b61c', hair: '#1a1210', lens: '#2a1030', frame: '#ffffff', lip: '#d81b3c' },
+  { id: 'manik', name: 'Kala Manik', tag: 'Black goat, tight lungi, beard on point. Headbutts first, asks questions never. 🐐', bg: '#9ad94a', skin: '#2a2730', shade: '#17151b',
+    goat: true, lungi: true, pants: '#2b54a8', check: '#d23a3a', horn: '#b9a98c', beard: '#8a8794' },
   { id: 'kutta', name: 'NPC Kutta', tag: 'Street dog with nothing to lose', bg: '#ffab2e', skin: '#b9794a', shade: '#935a33',
     pants: '#5b6f93', patch: '#d65b4a', vest: '#d9d3c4', wrap: '#f0e6cf', band: '#d42f3c' },
   { id: 'bilai', name: 'Bhitu Bilai', tag: 'Terrified, but still shooting', bg: '#9b6cf0', skin: '#f2993f', shade: '#cf7424',
@@ -98,6 +100,24 @@ function bossHead(g, c) {
   g.fillStyle = c.band; g.fillRect(-14, -13, 30, 5); g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(4, -24, 5, 11); g.restore();
   shape(g, c.hat, g => { g.moveTo(-18, -8.5); g.quadraticCurveTo(0, -12.5, 20, -8); g.quadraticCurveTo(21, -5.4, 17, -5.4); g.quadraticCurveTo(2, -8.5, -14, -5); g.quadraticCurveTo(-19, -5, -18, -8.5); });
 }
+function goatHead(g, c, t, mood) {
+  // horns curling back, long droopy ear, goat eye, beard
+  shape(g, c.horn, g => { g.moveTo(-3, -11); g.quadraticCurveTo(-8, -24, -19, -21); g.quadraticCurveTo(-24, -17, -20, -11); g.quadraticCurveTo(-18, -16, -13, -16); g.quadraticCurveTo(-8, -15, -7, -9); g.closePath(); }, 2.2);
+  for (const q of [.3, .55, .8]) line(g, 'rgba(0,0,0,.25)', 1.4, [[-4 - q * 15, -12 - Math.sin(q * 3) * 9], [-6 - q * 15, -9 - Math.sin(q * 3) * 9]]);
+  const head = g => { g.moveTo(-11, 2); g.quadraticCurveTo(-12, -13, 0, -13); g.quadraticCurveTo(9, -13, 13, -4); g.lineTo(21, 4); g.quadraticCurveTo(23, 10, 17, 11); g.lineTo(6, 11); g.quadraticCurveTo(-4, 12, -11, 2); };
+  shape(g, c.skin, head);
+  g.save(); g.beginPath(); head(g); g.clip(); g.fillStyle = 'rgba(255,255,255,.1)'; g.beginPath(); g.ellipse(6, -7, 9, 3.4, .2, 0, 7); g.fill(); g.restore();
+  shape(g, '#3f3a46', g => g.ellipse(19.6, 6.4, 2.8, 2.2, .3, 0, 7), 1.2); g.fillStyle = INK; g.beginPath(); g.ellipse(20.4, 5.6, 1.1, .7, .4, 0, 7); g.fill();
+  line(g, '#5a5560', 1.5, [[14, 9.4], [19, 9]]);
+  // beard
+  const sw = Math.sin(t * 4) * 1.2;
+  shape(g, c.beard, g => { g.moveTo(8, 9.5); g.quadraticCurveTo(9 + sw, 18, 11 + sw, 23); g.quadraticCurveTo(13 + sw, 19, 15, 10.4); g.closePath(); }, 1.8);
+  line(g, 'rgba(255,255,255,.4)', 1.2, [[11, 12], [11.6 + sw, 19]]);
+  if (mood === 'hurt') line(g, '#ffcf33', 2, [[2, -6], [6, -4], [2, -2]]);
+  else { shape(g, '#ffcf33', g => g.ellipse(4, -4.5, 3.6, 3, 0, 0, 7), 1.4); g.fillStyle = INK; g.fillRect(2, -5.3, 4.2, 1.6); line(g, INK, 2.2, [[0, -8.6], [7.6, -7.2]]); }
+  shape(g, c.skin, g => { g.moveTo(-6, -7); g.quadraticCurveTo(-17, -6 + Math.sin(t * 3) * 1.4, -19, 3); g.quadraticCurveTo(-13, 4, -5, -2); g.closePath(); }, 2);
+  g.fillStyle = '#5a4f63'; g.beginPath(); g.ellipse(-12, -2, 4.4, 1.6, -.4, 0, 7); g.fill();
+}
 function auntyHead(g, c, t, mood) {
   // bun with a flower, then face, then the hair over the forehead
   shape(g, c.hair, g => g.arc(-12, -7, 8.5, 0, 7), 2);
@@ -172,7 +192,8 @@ function drawSoldier(g, s, c) {
   const hipX = -2 * k + scared, hipY = -38 + 24 * k + bob, lean = run * .16 * (s.dir || 1) + k * .12 - hurt * .3 + (s.air ? .08 : 0);
   const th = 27 - 8 * k + breathe;
   // tail
-  if (!boss && !c.saree) {
+  if (c.goat) { const w = Math.sin(t * 9) * 3; shape(g, c.skin, g => { g.moveTo(hipX - 7, hipY - 4); g.quadraticCurveTo(hipX - 15, hipY - 10 + w, hipX - 13, hipY - 17 + w); g.quadraticCurveTo(hipX - 9, hipY - 10, hipX - 4, hipY - 6); g.closePath(); }, 2); }
+  else if (!boss && !c.saree) {
     const w = Math.sin(t * (c.id === 'kutta' ? 12 : 5)) * 6, fat = c.id === 'bilai';
     g.beginPath(); g.moveTo(hipX - 6, hipY - 2); g.quadraticCurveTo(hipX - 22, hipY + 2, hipX - 22 + w * .4, hipY - 20 + w);
     g.lineCap = 'round'; g.strokeStyle = INK; g.lineWidth = fat ? 13 : 9; g.stroke(); g.strokeStyle = c.skin; g.lineWidth = fat ? 9 : 5; g.stroke();
@@ -198,6 +219,7 @@ function drawSoldier(g, s, c) {
       for (const q of [.7, .79]) { const bx = e[0] + (h[0] - e[0]) * q, by = e[1] + (h[1] - e[1]) * q, n = Math.atan2(h[1] - e[1], h[0] - e[0]) + 1.57; line(g, '#f2b61c', 2.4, [[bx - Math.cos(n) * 4.3, by - Math.sin(n) * 4.3], [bx + Math.cos(n) * 4.3, by + Math.sin(n) * 4.3]]); }
     }
     else if (boss) { const q = .78, cx = e[0] + (h[0] - e[0]) * q, cy = e[1] + (h[1] - e[1]) * q; line(g, c.shirt, aw - 1, [[cx, cy], [h[0], h[1]]]); }
+    else if (c.goat) {}
     else for (let q = .45; q < 1; q += .22) { const cx = e[0] + (h[0] - e[0]) * q, cy = e[1] + (h[1] - e[1]) * q, n = Math.atan2(h[1] - e[1], h[0] - e[0]) + 1.3; line(g, c.wrap, 2.6, [[cx - Math.cos(n) * 3.2, cy - Math.sin(n) * 3.2], [cx + Math.cos(n) * 3.2, cy + Math.sin(n) * 3.2]]); }
     shape(g, far ? c.shade : c.skin, g => g.arc(h[0], h[1], 4.4, 0, 7), 2);
   };
@@ -214,22 +236,25 @@ function drawSoldier(g, s, c) {
   for (const i of [1, 0]) {
     const [fx, fy, fr] = foot(i), an = [fx, fy - 5], hx = hipX + (i ? 2.5 : -2.5);
     const [kn, ft] = ik(hx, hipY, an[0], an[1], 18, 18, 1), col = i ? shadeOf(c.pants) : c.pants;
-    if (c.saree) limb(g, [[hx, hipY], kn, ft], 11, col);
+    if (c.goat) limb(g, [[hx, hipY], kn, ft], 7, i ? c.shade : c.skin);
+    else if (c.saree) limb(g, [[hx, hipY], kn, ft], 11, col);
     else if (boss) limb(g, [[hx, hipY], kn, ft], 10, col);
     else { limb(g, [[hx, hipY], kn, ft], 7, i ? c.shade : c.skin); const m = [kn[0] + (ft[0] - kn[0]) * .42, kn[1] + (ft[1] - kn[1]) * .42]; limb(g, [[hx, hipY], kn, m], 10.5, col);
       if (!i) { g.save(); g.translate(kn[0], kn[1]); shape(g, c.patch, g => rr(g, -4, -4, 8, 7, 1), 1.2); g.restore(); } }
     g.save(); g.translate(ft[0], ft[1]); g.rotate(fr);
-    if (c.saree) { shape(g, i ? c.shade : c.skin, g => { g.moveTo(-4, -2); g.lineTo(3, -2); g.quadraticCurveTo(11, 0, 11, 4); g.lineTo(-4, 4); g.closePath(); }, 2); shape(g, '#7a3b14', g => rr(g, -5, 3.4, 17, 2.6, 1), 1.4); line(g, '#f2b61c', 2.2, [[-1, -1.5], [5, 3]]); }
+    if (c.goat) { shape(g, '#4a4552', g => { g.moveTo(-3, -2); g.lineTo(4, -2); g.lineTo(7, 5); g.lineTo(-3, 5); g.closePath(); }, 2); line(g, INK, 1.4, [[2.5, 0], [3.5, 5]]); }
+    else if (c.saree) { shape(g, i ? c.shade : c.skin, g => { g.moveTo(-4, -2); g.lineTo(3, -2); g.quadraticCurveTo(11, 0, 11, 4); g.lineTo(-4, 4); g.closePath(); }, 2); shape(g, '#7a3b14', g => rr(g, -5, 3.4, 17, 2.6, 1), 1.4); line(g, '#f2b61c', 2.2, [[-1, -1.5], [5, 3]]); }
     else if (boss) { shape(g, c.shoe, g => { g.moveTo(-5, -2); g.lineTo(4, -2); g.quadraticCurveTo(13, 0, 13, 5); g.lineTo(-5, 5); g.closePath(); }, 2); line(g, 'rgba(255,255,255,.45)', 1.4, [[5, .6], [9, 2]]); }
     else { shape(g, i ? c.shade : c.skin, g => { g.moveTo(-4, -2); g.lineTo(4, -2); g.quadraticCurveTo(12, 0, 11, 5); g.lineTo(-5, 5); g.closePath(); }, 2); line(g, c.wrap, 2.6, [[-3.6, -1], [4.4, 0]]); }
     g.restore();
   }
   // saree skirt, with its gold border, flaring with the stride
-  if (c.saree) {
+  if (c.saree || c.lungi) {
     const f0 = foot(0), f1 = foot(1), lo = Math.min(f0[0], f1[0], hipX - 5) - 8, hi = Math.max(f0[0], f1[0], hipX + 5) + 9, hem = Math.max(hipY + 9, Math.min(f0[1], f1[1]) - 8);
     shape(g, c.pants, g => { g.moveTo(hipX - 9, hipY - 4); g.lineTo(hipX + 10, hipY - 4); g.quadraticCurveTo(hi - 3, (hipY + hem) / 2, hi, hem); g.lineTo(lo, hem); g.quadraticCurveTo(lo + 3, (hipY + hem) / 2, hipX - 9, hipY - 4); });
     for (const q of [.32, .5, .68]) line(g, shadeOf(c.pants), 1.6, [[hipX - 6 + q * 14, hipY + 1], [lo + (hi - lo) * q, hem - 3]]);
-    line(g, INK, 6.4, [[lo + 1, hem - 2.6], [hi - 1, hem - 2.6]]); line(g, '#f2b61c', 3.6, [[lo + 1, hem - 2.6], [hi - 1, hem - 2.6]]);
+    if (c.lungi) { g.save(); g.beginPath(); g.moveTo(hipX - 9, hipY - 4); g.lineTo(hipX + 10, hipY - 4); g.lineTo(hi, hem); g.lineTo(lo, hem); g.closePath(); g.clip(); g.fillStyle = c.check; g.globalAlpha = .55; for (let x = lo - 4; x < hi; x += 7) g.fillRect(x, hipY - 6, 2.5, 60); for (let y = hipY - 2; y < hem; y += 7) g.fillRect(lo - 6, y, hi - lo + 12, 2.5); g.restore(); line(g, INK, 5, [[lo + 1, hem - 2], [hi - 1, hem - 2]]); line(g, c.check, 3, [[lo + 1, hem - 2], [hi - 1, hem - 2]]); }
+    else { line(g, INK, 6.4, [[lo + 1, hem - 2.6], [hi - 1, hem - 2.6]]); line(g, '#f2b61c', 3.6, [[lo + 1, hem - 2.6], [hi - 1, hem - 2.6]]); }
   }
   // torso
   g.save(); g.translate(hipX, hipY); g.rotate(lean); const y0 = 4, yT = -th - 1;
@@ -257,20 +282,22 @@ function drawSoldier(g, s, c) {
     if (c.id === 'zahi') { g.beginPath(); g.moveTo(1.5, yT + 1); g.quadraticCurveTo(6, yT + 12, 11, yT + 2); g.strokeStyle = c.band; g.lineWidth = 2; g.stroke(); }
   } else {
     shape(g, c.skin, body);
-    // torn vest
+    // torn vest (a goat goes bare-chested)
     g.save(); g.beginPath(); body(g); g.clip();
+    if (c.goat) { g.fillStyle = 'rgba(255,255,255,.1)'; for (const [x, y] of [[4, .3], [7, .45], [3, .55]]) { g.beginPath(); g.ellipse(x, yT + th * y, 3, 1.4, .4, 0, 7); g.fill(); } } else
     shape(g, c.vest, g => { g.moveTo(-14, yT + 9); g.lineTo(-7, yT - 2); g.lineTo(-3, yT - 2); g.quadraticCurveTo(2, yT + 9, 6, yT - 2); g.lineTo(9, yT - 2); g.lineTo(14, yT + 10); g.lineTo(12, -3); g.lineTo(8, -7); g.lineTo(5, -1); g.lineTo(1, -6); g.lineTo(-3, 0); g.lineTo(-7, -5); g.lineTo(-12, -1); g.closePath(); }, 1.8);
-    line(g, c.skin, 2.6, [[3, yT + 14], [7, yT + 17]]); line(g, 'rgba(60,30,20,.35)', 3, [[-6, yT + 12], [-4, yT + 18]]);
+    if (!c.goat) { line(g, c.skin, 2.6, [[3, yT + 14], [7, yT + 17]]); line(g, 'rgba(60,30,20,.35)', 3, [[-6, yT + 12], [-4, yT + 18]]); }
     g.fillStyle = c.pants; g.fillRect(-14, -.5, 30, 8); g.restore();
-    line(g, INK, 4.4, [[-8, 0], [9, 0]]); line(g, '#d8c08a', 2.2, [[-8, 0], [9, 0]]);
-    line(g, '#d8c08a', 2, [[6, 0], [8, 7]]);
+    if (c.lungi) { shape(g, c.pants, g => rr(g, -10, -2, 21, 7, 3), 2); line(g, c.check, 1.8, [[-9, 1.2], [10, 1.2]]); shape(g, c.pants, g => g.ellipse(8.5, 2, 3.4, 2.8, 0, 0, 7), 1.6); }
+    else { line(g, INK, 4.4, [[-8, 0], [9, 0]]); line(g, '#d8c08a', 2.2, [[-8, 0], [9, 0]]);
+    line(g, '#d8c08a', 2, [[6, 0], [8, 7]]); }
   }
   g.restore();
   // neck, head
   const look = Math.max(-.4, Math.min(.4, la * .35));
   g.save(); g.translate(sh[0] + 1, sh[1] - 3); line(g, INK, 11, [[0, 0], [1, -3]]); line(g, boss ? c.shade : c.skin, 7, [[0, 0], [1, -3]]);
   g.translate(1, -15 + 2 * k); g.rotate((s.win ? win * .1 : look) + lean * .4 - hurt * .35); g.scale(.97, .97);
-  if (c.saree) auntyHead(g, c, t, mood); else if (boss) bossHead(g, c); else if (c.id === 'kutta') dogHead(g, c, t, mood); else catHead(g, c, t, mood);
+  if (c.goat) goatHead(g, c, t, mood); else if (c.saree) auntyHead(g, c, t, mood); else if (boss) bossHead(g, c); else if (c.id === 'kutta') dogHead(g, c, t, mood); else catHead(g, c, t, mood);
   g.restore();
   if (c.id === 'kutta') { line(g, INK, 5, [[sh[0] - 5, sh[1] - 1], [sh[0] + 7, sh[1]]]); line(g, c.band, 2.6, [[sh[0] - 5, sh[1] - 1], [sh[0] + 7, sh[1]]]); g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(sh[0] + 6, sh[1] + 3, 2.6, 0, 7); g.fill(); }
   // gun and near arm

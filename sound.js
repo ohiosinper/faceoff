@@ -13,7 +13,7 @@ const Snd = (() => {
     decode();
   }
   // Bangla voice lines. One recording per line; each fighter plays it at their own pitch.
-  const raw = {}, voices = {}, PITCH = { zahi: .88, mahi: .97, aunty: 1.1, kutta: .84, bilai: 1.2 }, talking = {};
+  const raw = {}, voices = {}, PITCH = { zahi: .88, mahi: .97, aunty: 1.1, manik: .92, kutta: .84, bilai: 1.2 }, talking = {};
   for (const n of ['win', 'hit1', 'hit2', 'hit3', 't1', 't2', 't3', 't4', 't5', 't6', 't7', 'huh']) fetch('voice/' + n + '.mp3?v=20').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (b) { raw[n] = b; if (ac) decode(); } }).catch(() => {});
   function decode() { for (const n in raw) { const b = raw[n]; delete raw[n]; ac.decodeAudioData(b, a => { voices[n] = a; }, () => {}); } }
   // each fighter's voice gets its own colour, and some put a sound of their own before a taunt
@@ -25,6 +25,7 @@ const Snd = (() => {
     mahi: (s, at) => { lfo(5.5, .04, s.playbackRate, at); return chain(s, filt('lowpass', 2900, 0), filt('peaking', 450, 3)); },  // wobbly, sad
     aunty: (s, at) => chain(s, filt('highshelf', 2400, 7), filt('peaking', 1150, 3)),  // bright and shrill
     kutta: (s, at) => { const w = ac.createWaveShaper(), c = new Float32Array(512); for (let i = 0; i < 512; i++) { const x = i / 255.5 - 1; c[i] = Math.tanh(3.2 * x); } w.curve = c; return chain(s, filt('peaking', 300, 5), w, filt('lowpass', 3200, 0)); },  // rough growl
+    manik: (s, at) => { lfo(7, .07, s.playbackRate, at); return chain(s, filt('peaking', 900, 4)); },  // bleating
     bilai: (s, at) => { const t = ac.createGain(); t.gain.value = .7; s.connect(t); lfo(10, .32, t.gain, at); return t; },  // shaking with fear
   };
   function meow(at, v) {
@@ -43,7 +44,12 @@ const Snd = (() => {
     return .42;
   }
   function huh(at, v) { if (!voices.huh) return 0; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = voices.huh; g.gain.value = 1.5 * v; chain(s, filt('highshelf', 2400, 5), g).connect(out); s.start(at); return voices.huh.duration + .08; }
-  const BEFORE = { bilai: meow, kutta: bark, aunty: huh };
+  function bleat(at, v) {
+    const o = ac.createOscillator(), f = filt('bandpass', 1100, 0, 2), g = ac.createGain(), d = .6; o.type = 'sawtooth'; o.frequency.setValueAtTime(420, at); o.frequency.linearRampToValueAtTime(380, at + d);
+    lfo(12, 30, o.frequency, at); g.gain.setValueAtTime(.0001, at); g.gain.exponentialRampToValueAtTime(.8 * v, at + .05); g.gain.setValueAtTime(.8 * v, at + .4); g.gain.exponentialRampToValueAtTime(.0001, at + d);
+    o.connect(f); f.connect(g); g.connect(out); o.start(at); o.stop(at + d + .05); return d + .05;
+  }
+  const BEFORE = { bilai: meow, kutta: bark, aunty: huh, manik: bleat };
   function voice(n, who, v = 1, dly = 0) {
     if (!ok() || !voices[n]) return false;
     try {
@@ -86,6 +92,7 @@ const Snd = (() => {
     hurt: v => { tone(.7 * v, .18, 160, 55, 'triangle'); hiss(.4 * v, .1, 900, 1); },
     zahi: v => tone(.22 * v, .22, 190, 105, 'sawtooth'), mahi: v => tone(.22 * v, .2, 250, 140, 'sawtooth'),
     aunty: v => { tone(.24 * v, .2, 880, 1180, 'sawtooth'); tone(.2 * v, .16, 1250, 620, 'sawtooth', .12); },
+    manik: v => { [0, .07, .14, .21].forEach((d, i) => tone(.26 * v, .09, 430 - i * 20, 400 - i * 25, 'sawtooth', d)); },
     kutta: v => { tone(.3 * v, .1, 620, 260, 'sawtooth'); tone(.3 * v, .12, 560, 210, 'sawtooth', .13); },
     bilai: v => { tone(.22 * v, .16, 620, 1050, 'sawtooth'); tone(.22 * v, .28, 1050, 480, 'sawtooth', .14); },
     beep: v => tone(.28 * v, .12, 620, 620, 'square'), go: v => tone(.32 * v, .45, 1040, 1040, 'square'),
