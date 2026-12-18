@@ -9,6 +9,8 @@ A Bollywood-style dance battle in a club, on phone and computer. Pick a dancer, 
 - Dancers groove on their own. The Moves button reloads every 3 seconds: open it and pick one of four tricks.
 - Do the move the crowd wants for triple points. Repeat a recent move and you get less than half.
 - Four fresh moves in a row unlock Mirchi throw, which slows everyone else's button.
+- Battles last 90 seconds. The last 10 seconds are double points.
+- Pause opens a menu with Accept defeat. In a friend room the battle keeps going while the menu is open, and if everyone else gives up, the last dancer wins.
 - Computer: Space opens the button, 1 to 4 pick a move, Esc pauses.
 
 ## Good to know
