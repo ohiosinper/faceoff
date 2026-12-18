@@ -1,6 +1,6 @@
 # FACEOFF
 
-![FACEOFF](share.jpg)
+![FACEOFF](share-v2.jpg)
 
 A shooting game for 2 to 6 players, on phone and computer. Make a room, send the link to your friends, and fight for 120 seconds. No login needed.
 
