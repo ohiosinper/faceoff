@@ -71,6 +71,10 @@ const Snd = (() => {
     ak47: v => { hiss(.55 * v, .022, 3100, 1.5, 'bandpass'); hiss(.8 * v, .11, 3600, .8, 'lowpass', 520); tone(.7 * v, .085, 145, 52, 'triangle'); hiss(.16 * v, .045, 1900, 3, 'bandpass', 0, .045); },
     sniper: v => { hiss(.9 * v, .04, 7000, 1, 'bandpass'); hiss(1.3 * v, .85, 6200, .5, 'lowpass', 140); tone(1.15 * v, .55, 112, 28); hiss(.32 * v, .9, 760, 1.2, 'bandpass', 300, .16); hiss(.16 * v, .7, 620, 1.2, 'bandpass', 250, .48);
       hiss(.32 * v, .05, 2400, 4, 'bandpass', 0, .72); tone(.12 * v, .04, 1300, 800, 'square', .72); hiss(.38 * v, .09, 1700, 3, 'bandpass', 1200, .86); tone(.14 * v, .04, 1100, 700, 'square', .98); },
+    uzi: v => { hiss(.45 * v, .018, 3600, 1.6, 'bandpass'); hiss(.6 * v, .07, 4200, .8, 'lowpass', 700); tone(.45 * v, .06, 190, 80, 'triangle'); hiss(.12 * v, .03, 2600, 3, 'bandpass', 0, .03); },
+    m14: v => { hiss(.75 * v, .03, 4800, 1.2, 'bandpass'); hiss(1 * v, .3, 4400, .6, 'lowpass', 260); tone(.9 * v, .22, 135, 40); hiss(.24 * v, .45, 700, 1.3, 'bandpass', 280, .08); hiss(.2 * v, .04, 2600, 4, 'bandpass', 0, .14); },
+    shotgun: v => { hiss(1.2 * v, .05, 2200, .8, 'bandpass'); hiss(1.25 * v, .5, 2000, .6, 'lowpass', 120); tone(1.2 * v, .32, 95, 32); tone(.4 * v, .1, 60, 40, 'square'); hiss(.3 * v, .7, 520, 1.2, 'bandpass', 200, .06);
+      hiss(.5 * v, .08, 1700, 2.5, 'bandpass', 900, .38); tone(.18 * v, .04, 900, 600, 'square', .4); hiss(.55 * v, .07, 1300, 2.5, 'bandpass', 2400, .52); tone(.2 * v, .04, 1300, 800, 'square', .58); },
     // reloads follow each gun's own steps and timing
     reload: (v, id) => {
       const tink = (d, f) => tone(.1 * v, .07, f, f * .97, 'triangle', d), clk = (d, f = 1400) => { hiss(.35 * v, .03, 3200, 4, 'bandpass', 0, d); tone(.16 * v, .03, f, f * .6, 'square', d); };
@@ -79,6 +83,9 @@ const Snd = (() => {
       if (id === 'revolver') { clk(0, 900); [.22, .28, .33, .37, .41, .5].forEach((d, i) => tink(d, 3000 + i * 260)); [.75, .9, 1.05, 1.2, 1.32, 1.44].forEach(d => clk(d, 1800)); clk(1.62, 1000); tone(.2 * v, .06, 500, 300, 'triangle', 1.64); }
       else if (id === 'sniper') { clk(0, 900); hiss(.4 * v, .14, 1900, 2, 'bandpass', 1100, .05); [.55, .85, 1.15, 1.45].forEach(d => { clk(d, 1600); tone(.18 * v, .05, 380, 220, 'triangle', d); }); hiss(.4 * v, .12, 1500, 2, 'bandpass', 2600, 1.85); clk(2.02, 1100); }
       else if (id === 'ak47') { out(0); hiss(.18 * v, .05, 5000, 2, 'bandpass', 0, .15); inn(.95); rack(1.62, .14); }
+      else if (id === 'uzi') { out(0); inn(.65); rack(1.2, .09); }
+      else if (id === 'm14') { out(0); inn(.9); rack(1.55, .16); }
+      else if (id === 'shotgun') { [.15, .5, .85, 1.2, 1.55, 1.9].forEach(d => { clk(d, 1200); tone(.3 * v, .06, 260, 150, 'triangle', d + .02); }); rack(2.12, .14); }
       else { out(0); inn(.72); rack(1.1, .1); }
     },
     ready: v => { hiss(.45 * v, .05, 3000, 5, 'bandpass'); tone(.12 * v, .05, 1400, 900, 'square', .03); },

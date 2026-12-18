@@ -49,6 +49,30 @@ function drawGun(g, id, recoil = 0, mag = 1) {
     shape(g, '#d99b1e', g => rr(g, -3, -10, 11, 8, 2.5), 2);
     line(g, '#8a5a10', 1.3, [[0, -7.5], [5, -7.5]]); line(g, '#8a5a10', 1.3, [[0, -4.5], [5, -4.5]]);
     line(g, INK, 2.5, [[-4, -9], [-7, -12]]);
+  } else if (id === 'uzi') {
+    // boxy little gun, magazine in the grip
+    shape(g, '#2f323c', g => { g.moveTo(-3, -2); g.lineTo(4, -2); g.lineTo(3, 15); g.lineTo(-3, 15); g.closePath(); }, 2);
+    shape(g, '#3b3f4b', g => rr(g, 8, -1, 4, 7, 1.5), 1.6);
+    shape(g, '#4a4f5e', g => rr(g, -7, -9, 28, 9, 2), 2);
+    shape(g, '#2f323c', g => rr(g, 21, -7, 7, 3.4, 1), 1.6);
+    line(g, '#8b90a3', 1.6, [[-4, -6.5], [16, -6.5]]); line(g, INK, 2.4, [[-5, -9], [-9, -12]]);
+  } else if (id === 'm14') {
+    // long wooden rifle with a dark barrel and a short curved magazine
+    shape(g, '#a3612b', g => { g.moveTo(-4, -7); g.lineTo(-26, -6); g.quadraticCurveTo(-28, 0, -26, 6); g.lineTo(-19, 6); g.lineTo(-4, 1); g.closePath(); }, 2);
+    shape(g, '#2f323c', g => { g.moveTo(6, -1); g.quadraticCurveTo(8, 8, 13, 11); g.lineTo(18, 8); g.quadraticCurveTo(14, 5, 14, -1); g.closePath(); }, 2);
+    shape(g, '#a3612b', g => rr(g, -6, -9, 40, 8, 2.5), 2);
+    shape(g, '#3a3d4a', g => rr(g, -2, -10.5, 16, 4, 1), 1.6);
+    shape(g, '#35373f', g => rr(g, 33, -7.5, 25, 3, 1), 1.8);
+    line(g, INK, 2.4, [[54, -7], [54, -11]]); line(g, '#c98a4c', 1.6, [[0, -3], [30, -3]]);
+  } else if (id === 'shotgun') {
+    // pump action: wide barrel over a tube, wooden pump and stock
+    shape(g, '#8a4a24', g => { g.moveTo(-3, -6); g.lineTo(-25, -4); g.quadraticCurveTo(-27, 2, -25, 7); g.lineTo(-18, 7); g.lineTo(-3, 2); g.closePath(); }, 2);
+    shape(g, '#3a3d4a', g => rr(g, -5, -9, 20, 9, 2), 2);
+    shape(g, '#2f323c', g => rr(g, 12, -9, 46, 4.4, 1.5), 1.8);
+    shape(g, '#2f323c', g => rr(g, 12, -4.4, 40, 3.4, 1.5), 1.6);
+    shape(g, '#b5602a', g => rr(g, 22 - recoil * 4, -5.6, 16, 6, 2), 1.8);
+    for (const x of [25, 29, 33]) line(g, '#7a3b14', 1.2, [[x - recoil * 4, -5], [x - recoil * 4, -.5]]);
+    line(g, INK, 2.4, [[54, -9], [54, -12]]);
   } else if (id === 'ak47') {
     shape(g, '#b5602a', g => { g.moveTo(-5, -7); g.lineTo(-24, -5); g.lineTo(-25, 5); g.lineTo(-19, 5); g.lineTo(-5, 0); g.closePath(); }, 2);
     shape(g, '#3a3d4a', g => { g.moveTo(8, -1); g.quadraticCurveTo(10, 10, 18, 15); g.lineTo(24, 11); g.quadraticCurveTo(16, 6, 16, -1); g.closePath(); }, 2);
@@ -71,7 +95,7 @@ function drawGun(g, id, recoil = 0, mag = 1) {
   }
 }
 // grip distance from the shoulder, and where the muzzle is from the grip
-const HOLD = { deagle: { r: 25, len: 22 }, revolver: { r: 24, len: 22 }, ak47: { r: 12, len: 50 }, sniper: { r: 12, len: 65 } };
+const HOLD = { deagle: { r: 25, len: 22 }, revolver: { r: 24, len: 22 }, ak47: { r: 12, len: 50 }, sniper: { r: 12, len: 65 }, uzi: { r: 23, len: 25 }, m14: { r: 12, len: 60 }, shotgun: { r: 12, len: 58 } };
 
 // ---- heads: centred at 0,0, radius about 15 ----
 function bossHead(g, c) {
@@ -230,8 +254,8 @@ function drawSoldier(g, s, c) {
   };
   // far arm
   if (dual) { const gx = grip[0] + 5 - Math.sin(ga) * 4, gy = grip[1] - 7; gunAt(gx, gy, s.hand ? s.flash : 0); arm([sh[0] + 3, sh[1] + 2], [gx, gy], true); }
-  else if (s.gun === 'deagle') arm([sh[0] + 4, sh[1] + 3], [grip[0] - 1, grip[1] + 3], true);
-  else { const d = s.gun === 'sniper' ? 24 : 26; arm([sh[0] + 4, sh[1] + 3], [grip[0] + Math.cos(ga) * d, grip[1] + Math.sin(ga) * d], true); }
+  else if (s.gun === 'deagle' || s.gun === 'uzi') arm([sh[0] + 4, sh[1] + 3], [grip[0] - 1, grip[1] + 3], true);
+  else { const d = s.gun === 'sniper' ? 24 : s.gun === 'shotgun' ? 30 + (s.pump || 0) * -6 : s.gun === 'm14' ? 28 : 26; arm([sh[0] + 4, sh[1] + 3], [grip[0] + Math.cos(ga) * d, grip[1] + Math.sin(ga) * d], true); }
   // legs
   for (const i of [1, 0]) {
     const [fx, fy, fr] = foot(i), an = [fx, fy - 5], hx = hipX + (i ? 2.5 : -2.5);

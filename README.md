@@ -10,7 +10,7 @@ A shooting game for 2 to 6 players, on phone and computer. Make a room, send the
 
 - Each player has 100 HP. Everyone fights for themselves. The last one standing wins. If 120 seconds run out, the most HP wins.
 - Fighters: Rizzler Zahi, Saddy Waddy, Gulshan Aunty, Kala Manik, NPC Kutta, Bhitu Bilai. They differ only in looks.
-- Guns: Desert Eagle, Sniper, AK-47, Double Revolver.
+- Guns: Desert Eagle, Sniper, AK-47, Double Revolver, Uzi, M14, Shotgun.
 - Team mode: with 4 or 6 players the room maker can turn on teams of 2. Teammates can't hurt each other, and the last team standing wins.
 - Damage is highest on the head, then chest, belly, legs and feet.
 

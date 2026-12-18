@@ -11,6 +11,9 @@ const GUNS = [
   { id: 'sniper', name: 'Sniper', note: 'One headshot ends it', dmg: 50, rate: 1.6, mag: 4, rel: 2.3, spread: .05, kick: .1, speed: 3600, zoom: 1.3, lead: 620, shake: 9 },
   { id: 'ak47', name: 'AK-47', note: 'Sprays fast, kicks hard', dmg: 6, rate: .11, mag: 30, rel: 2, spread: .022, kick: .016, speed: 2300, zoom: 1.12, lead: 320, shake: 2.5 },
   { id: 'revolver', name: 'Double Revolver', note: 'Two guns, left then right', dmg: 14, rate: .2, mag: 12, rel: 1.8, spread: .03, kick: .025, speed: 2000, zoom: 1.08, lead: 200, shake: 3.5 },
+  { id: 'uzi', name: 'Uzi', note: 'Tiny, very fast, sprays everywhere', dmg: 6, rate: .075, mag: 32, rel: 1.6, spread: .05, kick: .012, speed: 2000, zoom: 1.08, lead: 200, shake: 2 },
+  { id: 'm14', name: 'M14', note: 'Long rifle, hard accurate shots', dmg: 20, rate: .3, mag: 20, rel: 2, spread: .012, kick: .045, speed: 2800, zoom: 1.18, lead: 420, shake: 4 },
+  { id: 'shotgun', name: 'Shotgun', note: 'Deadly up close, useless far away', dmg: 9, pellets: 8, cone: .11, range: .34, rate: .85, mag: 6, rel: 2.4, spread: .02, kick: .09, speed: 1700, zoom: 1.05, lead: 160, shake: 8 },
 ];
 const gunById = id => GUNS.find(g => g.id === id) || GUNS[0];
 // from the head down, each part takes less
@@ -147,9 +150,11 @@ function step(F, i, dt, enemy) {
     F.ammo--; F.cool = g.rate; F.hand ^= 1;
     const move = (F.gnd ? Math.abs(F.vx) / 345 * .03 : .05), sp = (g.spread * (i.scope ? .08 : 1) + F.bloom * (i.scope ? .5 : 1) + move) * (g.id === 'sniper' && i.scope ? .25 : 1);
     const a = F.a + rnd(-1, 1) * sp; F.bloom = Math.min(.14, F.bloom + g.kick);
-    const [sx, sy] = shoulder(F); F.sid++;
-    F.shots.push([F.sid, Math.round(sx), Math.round(sy), +a.toFixed(4)]); if (F.shots.length > 8) F.shots.shift();
-    shoot(F, sx, sy, a, true); if (F === G.me) G.shake = Math.max(G.shake, g.shake);
+    const [sx, sy] = shoulder(F);
+    // a shotgun fires a spray of pellets; only the first one makes the bang
+    for (let k = 0; k < (g.pellets || 1); k++) { const ak = k ? a + rnd(-1, 1) * g.cone : a; F.sid++; F.shots.push([F.sid, Math.round(sx), Math.round(sy), +ak.toFixed(4), k ? 1 : 0]); shoot(F, sx, sy, ak, true, k > 0); }
+    while (F.shots.length > 12) F.shots.shift();
+    if (F === G.me) G.shake = Math.max(G.shake, g.shake);
   }
 }
 function stride(F, dt) {
@@ -161,11 +166,12 @@ function stride(F, dt) {
 const vol = x => clamp(1 - Math.abs(x - G.me.x) / 3000, .2, 1);
 
 // ---------- bullets ----------
-function shoot(F, x, y, a, real) {
+function shoot(F, x, y, a, real, extra) {
   const L = HOLD[F.gun.id].r + HOLD[F.gun.id].len, dx = Math.cos(a), dy = Math.sin(a);
+  G.bullets.push({ x, y, px: x, py: y, vx: dx * F.gun.speed, vy: dy * F.gun.speed, own: F, real, extra, life: F.gun.range || 1.3, skip: L });
+  if (extra) return;
   F.recoil = 1; F.flash = 1; F.lastShot = now();
   Snd.play(F.gun.id, F === G.me ? 1 : vol(F.x) * .85);
-  G.bullets.push({ x, y, px: x, py: y, vx: dx * F.gun.speed, vy: dy * F.gun.speed, own: F, real, life: 1.3, skip: L });
   G.parts.push({ t: 'shell', x: x + dx * 14, y: y - 4, vx: -dx * 90 + rnd(-30, 30), vy: rnd(-260, -170), g: 900, life: .7, max: .7, c: '#ffd24a', r: 3 });
 }
 function segBox(x0, y0, x1, y1, bx, by, bw, bh) {
@@ -194,13 +200,13 @@ function moveBullets(dt) {
         // take the height where the shot crosses the middle of the body
         const cx = Math.abs(b.vx) > 200 ? clamp(b.y + (D.x - b.x) * b.vy / b.vx, D.y - tall(D), D.y) : hy;
         const rel = (D.y - cx) / tall(D), zi = ZONES.findIndex(z => rel > z[1]), z = zi < 0 ? 4 : zi, dmg = Math.round(b.own.gun.dmg * ZONES[z][2]);
-        b.own.dm[D.id] = (b.own.dm[D.id] || 0) + dmg; b.own.hid++; b.own.hits.push([b.own.hid, z, dmg, Math.round(hx), Math.round(cx), D.id]); if (b.own.hits.length > 6) b.own.hits.shift();
+        b.own.dm[D.id] = (b.own.dm[D.id] || 0) + dmg; b.own.hid++; b.own.hits.push([b.own.hid, z, dmg, Math.round(hx), Math.round(cx), D.id]); if (b.own.hits.length > 10) b.own.hits.shift();
         onHit(b.own, D, z, dmg, hx, cx);
       }
     } else if (w <= 1) {
       const hx = lerp(b.x, x1, w), hy = lerp(b.y, y1, w); b.life = 0;
       for (let i = 0; i < 7; i++) G.parts.push({ x: hx, y: hy, vx: -b.vx * .05 + rnd(-130, 130), vy: rnd(-220, 60), g: 700, life: .4, max: .4, c: ['#ffd98a', '#f09a3e', '#fff'][i % 3], r: rnd(2, 4.5) });
-      Snd.play('cover', vol(hx) * .5);
+      if (!b.extra) Snd.play('cover', vol(hx) * .5);
     } else { b.x = x1; b.y = y1; }
   }
   G.bullets = G.bullets.filter(b => b.life > 0 && b.x > -900 && b.x < map.W + 900 && b.y > -600);
@@ -389,8 +395,8 @@ function hear(o) {
   }
   if (Array.isArray(p.s)) { const s = p.s; O.net = { x: num(s[0], O.x, 0, map.W), y: num(s[1], O.y, -500, map.GY), vx: num(s[2], 0, -600, 600), vy: num(s[3], 0, -1400, 1400), a: num(s[4], 0, -9999, 9999), k: num(s[5], 0, 0, 1), gnd: !!s[6], rel: !!s[8], at: now() }; }
   if (Array.isArray(p.vo) && num(p.vo[0], 0, 0, 1e9) > (O.seenV || 0)) { O.seenV = p.vo[0]; speak(O, Math.floor(num(p.vo[1], -1, -1, 10))); }
-  if (Array.isArray(p.sh)) for (const s of p.sh.slice(-8)) if (Array.isArray(s) && num(s[0], 0, 0, 1e9) > O.seenS) { O.seenS = s[0]; O.hand ^= 1; shoot(O, num(s[1], O.x, 0, map.W), num(s[2], O.y, -500, 1100), num(s[3], 0, -9999, 9999), false); }
-  if (Array.isArray(p.ht)) for (const h of p.ht.slice(-6)) if (Array.isArray(h) && num(h[0], 0, 0, 1e9) > O.seenH) { O.seenH = h[0]; const D = G.all.find(f => f.id === h[5]), z = Math.floor(num(h[1], 1, 0, 4)); if (D && D !== O) onHit(O, D, z, Math.round(num(h[2], 0, 0, 200)), D.x, D.y - tall(D) * [.85, .6, .4, .2, .05][z]); }
+  if (Array.isArray(p.sh)) for (const s of p.sh.slice(-12)) if (Array.isArray(s) && num(s[0], 0, 0, 1e9) > O.seenS) { O.seenS = s[0]; if (!s[4]) O.hand ^= 1; shoot(O, num(s[1], O.x, 0, map.W), num(s[2], O.y, -500, 1100), num(s[3], 0, -9999, 9999), false, !!s[4]); }
+  if (Array.isArray(p.ht)) for (const h of p.ht.slice(-10)) if (Array.isArray(h) && num(h[0], 0, 0, 1e9) > O.seenH) { O.seenH = h[0]; const D = G.all.find(f => f.id === h[5]), z = Math.floor(num(h[1], 1, 0, 4)); if (D && D !== O) onHit(O, D, z, Math.round(num(h[2], 0, 0, 200)), D.x, D.y - tall(D) * [.85, .6, .4, .2, .05][z]); }
 }
 function remote(O, dt) {
   const n = O.net; if (n) {
@@ -409,7 +415,7 @@ function tryStart() {
   startMatch(n, MATCH + COUNT, [[Net.id, G.ch, G.gun, G.name, at[0], tm && tm[0]], ...Net.list.map((o, i) => [o.peer, o.presence.ch, o.presence.gun, cleanName(o.presence.nm), at[i + 1], tm && tm[i + 1]])]);
 }
 function startMatch(m, t, ro) {
-  if (G.mode === 'bot') { const cs = CHARS.filter(c => c.id !== G.ch).sort(() => Math.random() - .5); ro = [['me', G.ch, G.gun, G.name]]; for (let i = 1; i < G.np; i++) ro.push(['bot' + i, cs[(i - 1) % cs.length].id, GUNS[Math.floor(Math.random() * 4)].id, '']); }
+  if (G.mode === 'bot') { const cs = CHARS.filter(c => c.id !== G.ch).sort(() => Math.random() - .5); ro = [['me', G.ch, G.gun, G.name]]; for (let i = 1; i < G.np; i++) ro.push(['bot' + i, cs[(i - 1) % cs.length].id, GUNS[Math.floor(Math.random() * GUNS.length)].id, '']); }
   if (G.mode === 'bot') { const tm = teamsOn() ? assignTeams([G.myT, ...Array(G.np - 1).fill(null)]) : null, at = tm ? teamSpots(tm) : pickSpots(G.np); ro.forEach((r, i) => { r[4] = at[i]; r[5] = tm && tm[i]; }); }
   const spot = (r, i) => Number.isInteger(r[4]) && SPOTS[r[4]] ? r[4] : i, all = ro.map((r, i) => fighter(r[0], r[1], r[2], cleanName(r[3]), spot(r, i))), me = all.find(f => f.id === (G.mode === 'bot' ? 'me' : Net.id));
   for (const [i, f] of all.entries()) f.tm = Number.isInteger(ro[i][5]) && ro[i][5] >= 0 && ro[i][5] < 3 ? ro[i][5] : null;
@@ -640,9 +646,9 @@ function leave() {
 function thumb(c, w, h, f) { c.width = w * 2; c.height = h * 2; const x = c.getContext('2d'); x.scale(2, 2); f(x); }
 function picks() {
   $('chars').innerHTML = CHARS.map(c => `<button type="button" data-ch="${c.id}"><canvas></canvas><span>${c.name}</span><small>${c.tag}</small></button>`).join('');
-  $('guns').innerHTML = GUNS.map(w => `<button type="button" data-gun="${w.id}"><canvas></canvas><span>${w.name}</span><small>${w.note}</small><div class="bars">${[['Damage', w.dmg / 50], ['Speed', .11 / w.rate], ['Ammo', w.mag / 30]].map(([n, v]) => `<b>${n}</b><i style="--v:${Math.round(8 + v * 92)}%"></i>`).join('')}</div></button>`).join('');
+  $('guns').innerHTML = GUNS.map(w => `<button type="button" data-gun="${w.id}"><canvas></canvas><span>${w.name}</span><small>${w.note}</small><div class="bars">${[['Damage', Math.min(1, w.dmg * (w.pellets ? 4 : 1) / 50)], ['Speed', Math.min(1, .11 / w.rate)], ['Ammo', Math.min(1, w.mag / 30)]].map(([n, v]) => `<b>${n}</b><i style="--v:${Math.round(8 + v * 92)}%"></i>`).join('')}</div></button>`).join('');
   for (const b of $('chars').children) { const c = charById(b.dataset.ch); thumb(b.firstChild, 200, 160, x => { x.fillStyle = c.bg; x.fillRect(0, 0, 200, 160); x.fillStyle = 'rgba(255,255,255,.22)'; x.beginPath(); x.arc(100, 90, 72, 0, 7); x.fill(); x.translate(88, 252); x.scale(2.1, 2.1); drawSoldier(x, { x: 0, y: 0, f: 1, a: .75, gun: 'deagle', t: .4 }, c); }); b.onclick = () => choose('ch', c.id); }
-  for (const b of $('guns').children) { const w = gunById(b.dataset.gun); thumb(b.firstChild, 200, 96, x => { x.fillStyle = '#bff0ea'; x.fillRect(0, 0, 200, 96); const s = { deagle: 4, revolver: 3.4, ak47: 2.2, sniper: 1.85 }[w.id], o = { deagle: -8, revolver: -10, ak47: -12, sniper: -19 }[w.id]; if (w.id === 'revolver') { x.save(); x.translate(116, 46); x.scale(-s, s); x.rotate(-.35); drawGun(x, w.id); x.restore(); x.translate(84, 56); x.scale(s, s); x.rotate(-.35); drawGun(x, w.id); } else { x.translate(100 + o * s, 52); x.scale(s, s); drawGun(x, w.id); } }); b.onclick = () => choose('gun', w.id); }
+  for (const b of $('guns').children) { const w = gunById(b.dataset.gun); thumb(b.firstChild, 200, 96, x => { x.fillStyle = '#bff0ea'; x.fillRect(0, 0, 200, 96); const s = { deagle: 4, revolver: 3.4, ak47: 2.2, sniper: 1.85, uzi: 2.8, m14: 1.95, shotgun: 2 }[w.id], o = { deagle: -8, revolver: -10, ak47: -12, sniper: -19, uzi: -9, m14: -17, shotgun: -16 }[w.id]; if (w.id === 'revolver') { x.save(); x.translate(116, 46); x.scale(-s, s); x.rotate(-.35); drawGun(x, w.id); x.restore(); x.translate(84, 56); x.scale(s, s); x.rotate(-.35); drawGun(x, w.id); } else { x.translate(100 + o * s, w.id === 'uzi' ? 44 : 52); x.scale(s, s); drawGun(x, w.id); } }); b.onclick = () => choose('gun', w.id); }
   mark();
 }
 function mark() { for (const b of $('chars').children) b.setAttribute('aria-pressed', b.dataset.ch === G.ch); for (const b of $('guns').children) b.setAttribute('aria-pressed', b.dataset.gun === G.gun); }
