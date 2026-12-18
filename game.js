@@ -516,7 +516,8 @@ function drawGame(t) {
     g.fillStyle = 'rgba(29,20,51,.22)'; if (P.gnd) { g.beginPath(); g.ellipse(P.x, P.y + 2, 24, 5, 0, 0, 7); g.fill(); }
     drawSoldier(g, pose(P, t), P.ch);
     if (P.hurt > .55) { g.globalAlpha = (P.hurt - .55) * 1.6; g.fillStyle = '#fff'; g.beginPath(); g.ellipse(P.x, P.y - tall(P) / 2, 30, tall(P) / 2 + 8, 0, 0, 7); g.fill(); g.globalAlpha = 1; }
-    if (!P.dead) text(P === G.me ? P.nm || 'You' : nameOf(P), P.x, P.y - tall(P) - 30, 15, P === G.me && !G.teams ? '#9be33f' : P.tint);
+    // small name tags: you in white, teammates blue, opponents red
+    if (!P.dead) text(P === G.me ? P.nm || 'You' : nameOf(P), P.x, P.y - tall(P) - 22, 11, P === G.me ? '#ffffff' : ally(P, G.me) ? '#6cb6ff' : '#ff6b78', 'center', 2.6);
   }
   for (const P of draw) if (P.say && P.sayT > now() && !P.dead) {
     g.font = F(19); const w = g.measureText(P.say).width + 24, y = P.y - tall(P) - 82;
