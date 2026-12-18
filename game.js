@@ -414,7 +414,15 @@ function tryStart() {
   const tm = teamsOn() ? assignTeams([G.myT, ...Net.list.map(o => o.presence.tc)]) : null, at = tm ? teamSpots(tm) : pickSpots(G.np);
   startMatch(n, MATCH + COUNT, [[Net.id, G.ch, G.gun, G.name, at[0], tm && tm[0]], ...Net.list.map((o, i) => [o.peer, o.presence.ch, o.presence.gun, cleanName(o.presence.nm), at[i + 1], tm && tm[i + 1]])]);
 }
+// players-so-far board: each browser is counted once, the first time it starts a match (free Abacus counter; nothing else is sent)
+const COUNTER = 'https://abacus.jasoncameron.dev/%s/ohiosinper.github.io/faceoff-players', live = location.hostname !== 'localhost';
+function players(hit) {
+  if (!live) return;
+  fetch(COUNTER.replace('%s', hit ? 'hit' : 'get'), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(d => { const v = d && d.value; if (Number.isInteger(v) && v > 0) { $('pc').textContent = v.toLocaleString('en'); $('board').hidden = false; } }).catch(() => {});
+}
+function countMe() { let done = false; try { done = localStorage.getItem('bs-counted') === '1'; if (!done) localStorage.setItem('bs-counted', '1'); } catch (e) { done = true; } if (!done) players(true); }
 function startMatch(m, t, ro) {
+  countMe();
   if (G.mode === 'bot') { const cs = CHARS.filter(c => c.id !== G.ch).sort(() => Math.random() - .5); ro = [['me', G.ch, G.gun, G.name]]; for (let i = 1; i < G.np; i++) ro.push(['bot' + i, cs[(i - 1) % cs.length].id, GUNS[Math.floor(Math.random() * GUNS.length)].id, '']); }
   if (G.mode === 'bot') { const tm = teamsOn() ? assignTeams([G.myT, ...Array(G.np - 1).fill(null)]) : null, at = tm ? teamSpots(tm) : pickSpots(G.np); ro.forEach((r, i) => { r[4] = at[i]; r[5] = tm && tm[i]; }); }
   const spot = (r, i) => Number.isInteger(r[4]) && SPOTS[r[4]] ? r[4] : i, all = ro.map((r, i) => fighter(r[0], r[1], r[2], cleanName(r[3]), spot(r, i))), me = all.find(f => f.id === (G.mode === 'bot' ? 'me' : Net.id));
@@ -641,7 +649,7 @@ function openRoom(code, role) {
 function leave() {
   if (G.mode === 'net' && Net.room) Net.room.presence({ v: null, rm: null, role: null, g: null, s: null, sh: null, ht: null, ph: null, rd: null, res: null }).catch(() => {});
   G.mode = 'bot'; G.code = ''; G.role = 'h'; G.ph = 'lobby'; G.rd = 0; G.m = 0; Net.list = []; Net.full = false; try { sessionStorage.removeItem('bs-host'); } catch (e) {}
-  try { history.replaceState(null, '', location.pathname); } catch (e) { location.hash = 'home'; } show('home');
+  try { history.replaceState(null, '', location.pathname); } catch (e) { location.hash = 'home'; } players(false); show('home');
 }
 function thumb(c, w, h, f) { c.width = w * 2; c.height = h * 2; const x = c.getContext('2d'); x.scale(2, 2); f(x); }
 function picks() {
@@ -680,6 +688,6 @@ function route() { const m = /^#room-([a-z0-9]{4,8})$/i.exec(location.hash) || /
 addEventListener('hashchange', route);
 setInterval(() => { if (G.mode === 'net' && (G.scr === 'prep' || G.scr === 'end')) { readPeers(); status(); } }, 1000);
 picks(); if (document.fonts && document.fonts.load) document.fonts.load('20px "Lilita One"').catch(() => {});
-show('home'); markCount(); route(); connect(); frame();
+show('home'); markCount(); players(false); route(); connect(); frame();
 if (location.hostname === 'localhost') window.__bs = { foe: () => G.all.find(f => f !== G.me), hp, G, view, map, inpt, Net, wallHit };
 }
