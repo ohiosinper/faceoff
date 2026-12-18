@@ -418,7 +418,7 @@ function tryStart() {
 const COUNTER = 'https://abacus.jasoncameron.dev/%s/ohiosinper.github.io/faceoff-players', live = location.hostname !== 'localhost';
 function players(hit) {
   if (!live) return;
-  fetch(COUNTER.replace('%s', hit ? 'hit' : 'get'), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(d => { const v = d && d.value; if (Number.isInteger(v) && v > 0) { $('pc').textContent = v.toLocaleString('en'); $('board').hidden = false; } }).catch(() => {});
+  fetch(COUNTER.replace('%s', hit ? 'hit' : 'get'), { cache: 'no-store' }).then(r => r.status === 404 ? { value: 0 } : r.ok ? r.json() : null).then(d => { const v = d && d.value; if (Number.isInteger(v) && v >= 0) { $('pc').textContent = v.toLocaleString('en'); $('board').hidden = false; } }).catch(() => {});
 }
 function countMe() { let done = false; try { done = localStorage.getItem('bs-counted') === '1'; if (!done) localStorage.setItem('bs-counted', '1'); } catch (e) { done = true; } if (!done) players(true); }
 function startMatch(m, t, ro) {
