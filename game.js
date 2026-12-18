@@ -622,8 +622,12 @@ function picks() {
 }
 function mark() { for (const b of $('chars').children) b.setAttribute('aria-pressed', b.dataset.ch === G.ch); for (const b of $('guns').children) b.setAttribute('aria-pressed', b.dataset.gun === G.gun); }
 function keep() { try { localStorage.setItem('bs-pick', JSON.stringify({ ch: G.ch, gun: G.gun, name: G.name, np: G.np })); } catch (e) {} }
-function choose(k, v) { G[k] = v; G.rd = 0; Snd.play('click'); mark(); keep(); publish(); status(); }
+function choose(k, v) { G[k] = v; G.rd = 0; mark(); keep(); publish(); status(); }
 $('myName').value = G.name;
+// every menu button clicks; typing a name taps
+document.addEventListener('click', e => { if (G.scr !== 'game' && e.target.closest('button')) Snd.play('click'); }, true);
+$('myName').addEventListener('input', () => Snd.play('key'));
+$('myName').addEventListener('focus', () => Snd.play('click'));
 $('myName').oninput = e => { G.name = cleanName(e.target.value); keep(); publish(); };
 $('myName').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
 $('create').onclick = () => { const A = 'abcdefghjkmnpqrstuvwxyz23456789'; let c = ''; for (let i = 0; i < 5; i++) c += A[Math.floor(Math.random() * A.length)]; openRoom(c, 'h'); };
@@ -632,7 +636,7 @@ $('solo').onclick = () => { G.mode = 'bot'; G.role = 'h'; G.ph = 'lobby'; $('pre
 $('ready').onclick = () => { Snd.play('ready'); if (G.mode === 'bot') return startMatch(G.m + 1, MATCH + COUNT); G.rd = G.rd ? 0 : G.m + 1; publish(); tryStart(); status(); };
 $('leave').onclick = leave; $('quit').onclick = () => { Snd.hush('party'); leave(); };
 $('again').onclick = () => { Snd.hush('party'); G.ph = 'lobby'; G.rd = 0; G.res = null; G.me = null; G.all = []; show('prep'); publish(); readPeers(); };
-for (const b of document.querySelectorAll('.count button')) b.onclick = () => { G.np = +b.dataset.n; G.rd = 0; Snd.play('click'); keep(); if (G.mode === 'net') { Net.list = Net.list.slice(0, G.np - 1); publish(); readPeers(); } markCount(); status(); };
+for (const b of document.querySelectorAll('.count button')) b.onclick = () => { G.np = +b.dataset.n; G.rd = 0; keep(); if (G.mode === 'net') { Net.list = Net.list.slice(0, G.np - 1); publish(); readPeers(); } markCount(); status(); };
 $('copy').onclick = async () => { const l = $('link'); try { await navigator.clipboard.writeText(l.value); $('copy').textContent = 'Copied'; } catch (e) { l.focus(); l.select(); $('copy').textContent = 'Press and hold to copy'; } setTimeout(() => $('copy').textContent = 'Copy link', 2200); };
 $('share').hidden = !navigator.share;
 $('share').onclick = () => navigator.share({ title: 'FACEOFF', text: 'Fight me in FACEOFF. Room code ' + G.code.toUpperCase(), url: $('link').value }).catch(() => {});
