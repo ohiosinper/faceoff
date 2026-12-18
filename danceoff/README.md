@@ -6,12 +6,14 @@ A Bollywood-style dance battle in a club, on phone and computer. Pick a dancer, 
 
 ## How it works
 
-- Dancers groove on their own. The Moves button reloads every 3 seconds: open it and pick one of four tricks.
-- Do the move the crowd wants for triple points. Repeat a recent move and you get less than half.
-- Four fresh moves in a row unlock Mirchi throw, which slows everyone else's button.
-- Battles last 90 seconds. The last 10 seconds are double points.
-- Pause opens a menu with Accept defeat. In a friend room the battle keeps going while the menu is open, and if everyone else gives up, the last dancer wins.
-- Computer: Space opens the button, 1 to 4 pick a move, Esc pauses.
+- Tap the floor on the beat to build hype: x2, x3, then x4 on every point. A miss drops you one level.
+- Swipe left, right, up or down on the beat for a freestyle step worth extra.
+- Snacks fly over the floor: golgappa for points, chai to reload Moves, a star for hype, mirchi to slow your rivals. In solo, your rival can grab them first.
+- The Moves button reloads every 3 seconds with four big tricks. The crowd's request scores triple.
+- Two dance duels, at 1:00 and 0:30: tap as fast as you can for 5 seconds. The winner gets 1,500.
+- Battles last 90 seconds, and the last 10 are double points. Pause opens Accept defeat.
+- Computer: tap on the beat with J, F or Enter, arrow keys for steps, Space for Moves and 1 to 4 to pick one.
+- Seven original tracks, including chill desi pop (Rangeen Shaam), lo-fi R&B (Lahore Lights) and desi trap (808 Dhamaal).
 
 ## Good to know
 
